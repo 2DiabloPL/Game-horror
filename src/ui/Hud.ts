@@ -3,6 +3,11 @@ import { WorldLabel } from './WorldLabel';
 import type { SchoolRun } from '../game/SchoolRun';
 
 export class Hud {
+  private menu = document.getElementById('menu')!;
+  private play = document.getElementById('play')!;
+  private playLabel = document.getElementById('play-label')!;
+  private reset = document.getElementById('reset')!;
+  private context = document.getElementById('menu-context')!;
   private objectiveLabel = document.getElementById('objective-label')!;
   private objective = document.getElementById('objective')!;
   private progress = document.getElementById('progress')!;
@@ -37,15 +42,25 @@ export class Hud {
   }
 
   ready(): void {
-    document.getElementById('loading')!.textContent =
-      'Szkoła wczytana. Sprawdź telefon, wejdź do sali 204 i zajmij swoje miejsce.';
+    document.getElementById('loading')!.classList.add('hidden');
     for (const id of ['play', 'fallback', 'reset'])
       (document.getElementById(id) as HTMLButtonElement).disabled = false;
   }
 
-  setMenu(running: boolean, xr: boolean): void {
-    document.getElementById('menu')!.classList.toggle('hidden', running || xr);
-    document.getElementById('hud')!.classList.toggle('hidden', xr);
+  setMenu(running: boolean, xr: boolean, started = false): void {
+    const show = !running && !xr;
+    const justOpened = show && this.menu.classList.contains('hidden');
+    this.menu.classList.toggle('hidden', !show);
+    if (show) {
+      const label = started ? 'Wznów — PC' : 'Graj — PC';
+      if (this.playLabel.textContent !== label) {
+        this.playLabel.textContent = label;
+        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC i VR';
+      }
+      this.reset.classList.toggle('hidden', !started);
+      if (justOpened) this.play.focus({ preventScroll: true });
+    }
+    document.getElementById('hud')!.classList.toggle('hidden', !running || xr);
     document.getElementById('crosshair')!.classList.toggle('hidden', xr || !running);
     this.vrPanel.visible = xr;
   }

@@ -14,61 +14,89 @@
     ></canvas>
     <header
       id="hud"
-      class="pointer-events-none fixed left-5 top-5 max-w-md rounded-lg bg-school/90 p-4"
+      class="pointer-events-none fixed left-5 top-5 hidden max-w-md rounded-lg bg-school/90 p-4"
     >
-      <p id="objective-label" class="text-xs uppercase tracking-widest text-muted">Dzwonek na przerwę / Cel</p>
+      <p id="objective-label" class="text-xs uppercase tracking-widest text-muted">
+        Dzwonek na przerwę / Cel
+      </p>
       <p id="objective" class="mt-2 text-lg">Wczytywanie szkoły…</p>
       <p id="progress" class="mt-2 text-sm text-muted"></p>
     </header>
-    <section
-      id="menu"
-      class="fixed inset-0 flex items-center justify-center bg-school/70 p-5"
-    >
-      <div
-        class="flex max-w-lg flex-col gap-4 rounded-xl border border-muted/50 bg-school p-6"
-      >
-        <p class="text-xs uppercase tracking-widest text-signal">
-          Echoes of Lesson Five / Campus
+    <section id="menu" aria-labelledby="menu-title">
+      <div class="menu-content">
+        <p id="menu-context" class="menu-context">Horror na PC i VR</p>
+        <h1 id="menu-title">Dzwonek <span>na przerwę</span></h1>
+        <p class="menu-description">
+          Po piątej lekcji szkoła pogrąża się w ciemności. Sprawdź, co się stało, i znajdź
+          wyjście.
         </p>
-        <h1 class="text-3xl font-semibold">Dzwonek na przerwę</h1>
-        <p id="loading" role="status" class="text-muted">Wczytywanie modeli szkoły…</p>
-        <div class="flex flex-wrap gap-3">
+        <div class="menu-actions">
           <button
             id="play"
+            class="menu-button menu-button-primary"
+            type="button"
             disabled
-            class="cursor-pointer rounded-lg bg-signal px-5 py-3 font-semibold text-school disabled:opacity-40"
           >
-            Graj — PC</button
-          ><button
+            <span id="play-label">Graj — PC</span>
+            <span class="menu-arrow" aria-hidden="true">→</span>
+          </button>
+          <div id="vr-entry"></div>
+          <button
             id="fallback"
+            class="menu-button menu-button-quiet"
+            type="button"
             disabled
-            class="cursor-pointer rounded-lg border border-muted px-4 py-3 disabled:opacity-40"
           >
-            PC bez blokady myszy</button
-          ><button
+            PC bez blokady myszy
+          </button>
+          <button
             id="reset"
+            class="menu-button menu-button-quiet hidden"
+            type="button"
             disabled
-            class="cursor-pointer rounded-lg border border-muted px-4 py-3 disabled:opacity-40"
           >
             Od początku
           </button>
         </div>
-        <p class="text-sm">
-          WASD — ruch · Spacja — skok · Shift — bieg ×3 · mysz — rozglądanie · E — interakcja · LPM — użyj · PPM / Q — odłóż
-          · T — wyjmij / schowaj telefon · LPM na telefonie — kamery i następny widok · F — latarka · R — powtórz komunikat · Esc — menu.
-        </p>
-        <p class="text-sm text-muted">
-          Bez blokady kursora: rozglądanie strzałkami lub środkowym przyciskiem myszy. W
-          VR: spust — chwyt/interakcja; lewy drążek — ruch, prawy — obrót; A/X — latarka; B/Y — skok.
-        </p>
-        <p class="text-xs text-muted">
-          Budynek: lokalny School Assets.blend z folderu GRA. Wyposażenie: Poly Haven,
-          CC0. Postacie i animacje: Quaternius, CC0.
-          <a class="underline" href="/assets/ASSET_CREDITS.md" target="_blank"
+        <p id="loading" class="menu-status" role="status">Wczytywanie modeli szkoły…</p>
+        <details class="menu-controls">
+          <summary>Sterowanie</summary>
+          <div class="menu-controls-body">
+            <h2>PC</h2>
+            <dl>
+              <dt><kbd>WASD</kbd> / <kbd>Shift</kbd> / <kbd>Spacja</kbd></dt>
+              <dd>Ruch, bieg i skok</dd>
+              <dt>Mysz</dt>
+              <dd>Rozglądanie</dd>
+              <dt><kbd>E</kbd> / <kbd>LPM</kbd> / <kbd>Q</kbd> lub <kbd>PPM</kbd></dt>
+              <dd>Interakcja, użycie i odłożenie</dd>
+              <dt><kbd>T</kbd> / <kbd>LPM</kbd></dt>
+              <dd>Telefon i przełączanie kamer w telefonie</dd>
+              <dt><kbd>F</kbd> / <kbd>R</kbd> / <kbd>Esc</kbd></dt>
+              <dd>Latarka, powtórzenie komunikatu i pauza</dd>
+            </dl>
+            <p>
+              Bez blokady myszy rozglądasz się strzałkami lub trzymając środkowy przycisk
+              myszy.
+            </p>
+            <h2>VR</h2>
+            <dl>
+              <dt>Lewy / prawy drążek</dt>
+              <dd>Ruch i obrót</dd>
+              <dt>Spust</dt>
+              <dd>Chwyt i interakcja</dd>
+              <dt><kbd>A</kbd> / <kbd>X</kbd></dt>
+              <dd>Latarka</dd>
+              <dt><kbd>B</kbd> / <kbd>Y</kbd></dt>
+              <dd>Skok</dd>
+            </dl>
+          </div>
+        </details>
+        <footer class="menu-footer">
+          <a href="/assets/ASSET_CREDITS.md" target="_blank" rel="noopener"
             >Źródła i licencje</a
           >
-        </p>
-        <div id="vr-entry"></div>
+        </footer>
       </div>
     </section>
     <div

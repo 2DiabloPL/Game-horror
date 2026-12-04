@@ -193,7 +193,7 @@ export class SchoolGame {
   }
 
   private menuChanged(): void {
-    this.hud?.setMenu(this.running, this.vr?.active ?? false);
+    this.hud?.setMenu(this.running, this.vr?.active ?? false, this.elapsed > 0);
   }
   notify(message: string): void {
     this.note = message;
@@ -257,7 +257,7 @@ export class SchoolGame {
     this.world.beginFrame();
     const running = this.running;
     this.vr.update();
-    this.hud.setMenu(running, this.vr.active);
+    this.hud.setMenu(running, this.vr.active, this.elapsed > 0);
     if (running) {
       this.elapsed += dt;
       this.desktop.update(dt, this.player.camera);
@@ -314,7 +314,7 @@ export class SchoolGame {
     this.hud.update(
       this.run,
       running ? this.actions.prompt() : '',
-      this.elapsed < this.noteUntil ? this.note : '',
+      running && this.elapsed < this.noteUntil ? this.note : '',
       this.radio.message,
     );
   }

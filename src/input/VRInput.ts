@@ -70,9 +70,37 @@ export class VRInput {
       player.setVR(false);
       actions.sessionChanged(false);
     });
-    container.append(
-      VRButton.createButton(renderer, { optionalFeatures: ['local-floor'] }),
-    );
+    this.addEntry(container);
+  }
+
+  private addEntry(container: HTMLElement): void {
+    const control = VRButton.createButton(this.renderer, {
+      optionalFeatures: ['local-floor'],
+    });
+    const button =
+      control instanceof HTMLButtonElement ? control : document.createElement('button');
+    button.type = 'button';
+    button.classList.add('menu-button');
+    button.disabled = button !== control;
+    if (button === control) {
+      // Three.js nadal odpowiada za wykrywanie gogli i otwieranie sesji.
+      const labels: Record<string, string> = {
+        'ENTER VR': 'Graj w VR',
+        'EXIT VR': 'Wyjdź z VR',
+        'VR NOT SUPPORTED': 'VR niedostępne',
+        'VR NOT ALLOWED': 'VR zablokowane',
+      };
+      new MutationObserver(() => {
+        const status = button.textContent ?? '';
+        if (!(status in labels)) return;
+        button.textContent = labels[status];
+        button.disabled = status !== 'ENTER VR' && status !== 'EXIT VR';
+        button.removeAttribute('style');
+      }).observe(button, { childList: true });
+      button.textContent = 'Sprawdzanie VR…';
+    } else
+      button.textContent = window.isSecureContext ? 'VR niedostępne' : 'VR wymaga HTTPS';
+    container.append(button);
   }
 
   get active(): boolean {

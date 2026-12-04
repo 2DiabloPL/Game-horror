@@ -20,6 +20,14 @@ async function start(): Promise<void> {
   scene.add(loaded.root);
   const world = new SchoolWorld(loaded);
   const game = new SchoolGame(world, scene, renderer, canvas);
+  const menuCamera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.05, 80);
+  menuCamera.position.set(29.55, 4.72, 29.3);
+  menuCamera.lookAt(29.1, 4.48, 15.2);
+  const updateMenuCamera = () => {
+    const offset = innerWidth > 640 ? -innerWidth * 0.2 : 0;
+    menuCamera.setViewOffset(innerWidth, innerHeight, offset, 0, innerWidth, innerHeight);
+  };
+  updateMenuCamera();
   if (import.meta.env.DEV) new DevNotes(game, scene);
   const editor = import.meta.env.DEV ? new LayoutEditor(game, scene, canvas) : null;
   let previous = performance.now();
@@ -31,12 +39,17 @@ async function start(): Promise<void> {
     game.update(dt);
     editor?.update(dt);
     if (!editor?.active) game.renderMonitoring();
-    renderer.render(scene, editor?.active ? editor.camera : game.player.camera);
+    const openingMenu = !game.running && game.elapsed === 0;
+    renderer.render(
+      scene,
+      editor?.active ? editor.camera : openingMenu ? menuCamera : game.player.camera,
+    );
     frames++;
   });
   window.addEventListener('resize', () => {
     game.player.camera.aspect = innerWidth / innerHeight;
     game.player.camera.updateProjectionMatrix();
+    updateMenuCamera();
     renderer.setSize(innerWidth, innerHeight);
   });
   // Tylko odczyt: test nie może ustawić fazy gry ani zaliczyć zagadki za gracza.
@@ -113,6 +126,7 @@ async function start(): Promise<void> {
 
 start().catch((error) => {
   console.error(error);
-  document.getElementById('loading')!.textContent =
-    `Nie udało się uruchomić gry: ${error instanceof Error ? error.message : String(error)}`;
+  const loading = document.getElementById('loading')!;
+  loading.dataset.error = '';
+  loading.textContent = `Nie udało się uruchomić gry: ${error instanceof Error ? error.message : String(error)}`;
 });
