@@ -47,12 +47,6 @@ export class PlayerRig {
     this.root.position.copy(this.movement.position);
   }
 
-  /** Skok gracza; siedząc nie można skakać. Zwraca true, gdy skok się rozpoczął. */
-  jump(): boolean {
-    if (this.seated) return false;
-    return this.movement.jump();
-  }
-
   snapTurn(angle: number, head: THREE.Object3D): void {
     const before = head.getWorldPosition(new THREE.Vector3());
     const offset = before
@@ -117,24 +111,6 @@ export class PlayerRig {
         0,
         'YXZ',
       );
-  }
-
-  /** Kamera w samochodzie: gracz siedzi na miejscu kierowcy. */
-  setDriverView(carPosition: THREE.Vector3, carRotation: THREE.Quaternion): void {
-    this.root.position.copy(carPosition);
-    this.root.quaternion.copy(carRotation);
-    this.camera.position.set(0.42, 1.14, 0.12);
-    this.camera.quaternion.identity();
-  }
-
-  /** Kamera finału: ustawiona na zewnątrz, patrzy na wskazany punkt. */
-  setCinematic(position: THREE.Vector3, target: THREE.Vector3): void {
-    this.seated = false;
-    this.root.quaternion.identity();
-    this.root.position.copy(position);
-    this.camera.position.set(0, 0, 0);
-    this.root.updateMatrixWorld(true);
-    this.camera.lookAt(target);
   }
 
   reset(xr = false): void {

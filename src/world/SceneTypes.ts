@@ -90,7 +90,6 @@ export interface CampusData {
       source: string;
       sha256: string;
       meshes: string[];
-      skipped?: string[];
       units: string;
       glb: string;
       floors: number[];

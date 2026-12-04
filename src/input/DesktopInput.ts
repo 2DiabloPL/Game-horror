@@ -7,7 +7,6 @@ export interface DesktopActions {
   drop(): void;
   flashlight(): void;
   phone(): void;
-  jump(): void;
   menuChanged(): void;
 }
 
@@ -63,7 +62,6 @@ export class DesktopInput {
       if (event.code === 'KeyQ') actions.drop();
       if (event.code === 'KeyF') actions.flashlight();
       if (event.code === 'KeyT') actions.phone();
-      if (event.code === 'Space') actions.jump();
     });
     window.addEventListener('keyup', (event) => this.keys.delete(event.code));
     canvas.addEventListener('mousedown', (event) => {

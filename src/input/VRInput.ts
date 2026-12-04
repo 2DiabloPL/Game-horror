@@ -6,7 +6,6 @@ export interface VRActions {
   press(hand: number): void;
   release(hand: number): void;
   flashlight(): void;
-  jump(): void;
   sessionChanged(active: boolean): void;
 }
 
@@ -17,7 +16,6 @@ export class VRInput {
   private sources: (XRInputSource | null)[] = [null, null];
   private turning = false;
   private primaryButtons = [false, false];
-  private jumpButtons = [false, false];
 
   constructor(
     private renderer: THREE.WebGLRenderer,
@@ -103,9 +101,6 @@ export class VRInput {
       const primary = gamepad.buttons[4]?.pressed ?? false;
       if (primary && !this.primaryButtons[hand]) this.actions.flashlight();
       this.primaryButtons[hand] = primary;
-      const jump = gamepad.buttons[5]?.pressed ?? false;
-      if (jump && !this.jumpButtons[hand]) this.actions.jump();
-      this.jumpButtons[hand] = jump;
     }
   }
 

@@ -47,13 +47,8 @@ async function syncSchoolModel(root: string): Promise<boolean> {
       ],
       { cwd: root, timeout: 600_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
     );
-    const lines = stdout.split(/\r?\n/);
-    const summary = lines.find((line) => line.startsWith('SCHOOL_EXPORTED'));
+    const summary = stdout.split(/\r?\n/).find((line) => line.startsWith('SCHOOL_EXPORTED'));
     if (summary) console.log(summary);
-    // Pokaż obiekty pominięte lub zachowane po nieudanym cięciu, zamiast je ukrywać.
-    for (const line of lines)
-      if (line.startsWith('SCHOOL_EXPORT_WARNING') || line.startsWith('SCHOOL_EXPORT_SKIP_COUNT'))
-        console.warn(line);
   } catch (error) {
     const failure = error as Error & { stdout?: string; stderr?: string };
     const details = [failure.stderr, failure.stdout].filter(Boolean).join('\n').slice(-4000);

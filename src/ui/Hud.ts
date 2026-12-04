@@ -12,7 +12,7 @@ export class Hud {
 
   constructor(camera: THREE.Camera) {
     this.vrLabel = new WorldLabel(
-      'CEL\nSprawdź dzienniczek w telefonie.\nE / spust — interakcja',
+      'CEL\nSprawdź plan lekcji w telefonie.\nE / spust — interakcja',
       0.015,
     );
     this.vrLabel.mesh.geometry.dispose();
@@ -37,7 +37,7 @@ export class Hud {
 
   ready(): void {
     document.getElementById('loading')!.textContent =
-      'IX LO w Gdańsku wczytane. Wsiądź do auta i zacznij poniedziałek.';
+      'Szkoła wczytana. Sprawdź telefon, wejdź do sali 204 i zajmij swoje miejsce.';
     for (const id of ['play', 'fallback', 'reset'])
       (document.getElementById(id) as HTMLButtonElement).disabled = false;
   }
@@ -51,25 +51,14 @@ export class Hud {
 
   update(run: SchoolRun, prompt: string, note: string): void {
     this.objective.textContent = run.objective;
-    switch (run.phase) {
-      case 'drive':
-        this.progress.textContent = '07:41 · droga do szkoły';
-        break;
-      case 'morning':
-        this.progress.textContent = 'Poniedziałek · 08:00 · sala 204';
-        break;
-      case 'chase':
-        this.progress.textContent = 'Biegnij!';
-        break;
-      case 'generator':
-        this.progress.textContent = `Przewody ${run.wireCount}/4 · Kable ${run.feedCount}/2`;
-        break;
-      case 'portiernia':
-        this.progress.textContent = 'Portiernia · przycisk otwarcia drzwi';
-        break;
-      default:
-        this.progress.textContent = '';
-    }
+    this.progress.textContent =
+      run.phase === 'generator'
+        ? `Paliwo ${Math.round(run.fuel * 100)}% · Przewody ${run.wireCount}/4 · Kabel ${run.feedCount}/2`
+        : run.phase === 'terminal'
+          ? `Terminal ${run.hackStreak}/3`
+          : run.phase === 'morning'
+            ? 'Sala 204 · parter'
+            : '';
     this.hint.textContent = prompt;
     this.hint.classList.toggle('hidden', !prompt);
     this.message.textContent = note;

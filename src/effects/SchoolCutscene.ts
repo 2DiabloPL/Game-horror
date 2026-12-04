@@ -6,7 +6,6 @@ import type { SchoolAudio } from './SchoolAudio';
 import type { SchoolLights } from './SchoolLights';
 import type { SchoolPopulation } from './SchoolPopulation';
 
-/** Sen na lekcji: siadanie, ściemnienie, pobudka po ciemku. */
 export class SchoolCutscene {
   private material = new THREE.MeshBasicMaterial({
     color: '#000000',
@@ -56,7 +55,7 @@ export class SchoolCutscene {
     void this.audio.play(
       'chalk',
       this.targetPosition.clone().add(new THREE.Vector3(0, 1, -2)),
-      0.3,
+      0.35,
     );
   }
 
@@ -92,11 +91,7 @@ export class SchoolCutscene {
       } else {
         const progress = THREE.MathUtils.smoothstep(this.standTime, 0, 1.05);
         this.player.root.position.lerpVectors(this.standFrom, this.standTo, progress);
-        this.player.camera.position.y = THREE.MathUtils.lerp(
-          1.18,
-          this.player.standingEyeHeight,
-          progress,
-        );
+        this.player.camera.position.y = THREE.MathUtils.lerp(1.18, this.player.standingEyeHeight, progress);
         if (this.standTime >= 1.05) {
           this.player.stand(false);
           this.population.setSeated(false, false);
@@ -113,11 +108,7 @@ export class SchoolCutscene {
         this.targetPosition,
         progress,
       );
-      this.player.camera.position.y = THREE.MathUtils.lerp(
-        this.player.standingEyeHeight,
-        1.18,
-        progress,
-      );
+      this.player.camera.position.y = THREE.MathUtils.lerp(this.player.standingEyeHeight, 1.18, progress);
       this.player.camera.quaternion.slerpQuaternions(
         this.initialRotation,
         this.targetRotation,
@@ -125,50 +116,51 @@ export class SchoolCutscene {
       );
     }
     if (xr && this.time < 0.5) this.material.opacity = Math.max(0, 1 - this.time * 2);
-    if (!this.bellPlayed && this.time >= 2.1) {
+    if (!this.bellPlayed && this.time >= 9.1) {
       this.bellPlayed = true;
       void this.audio.play(
         'bell',
         this.world.ref('SeatAnchor').getWorldPosition(new THREE.Vector3()),
-        0.35,
+        0.45,
       );
     }
-    if (this.time >= 2.1 && this.time <= 7)
-      this.audio.volume('classroom', 0.3 * (1 - (this.time - 2.1) / 5));
-    if (this.time > 4.2 && this.time < 6.2)
-      this.material.opacity = (this.time - 4.2) / 2;
-    if (!this.nightApplied && this.time >= 6.2) {
+    if (this.time >= 9.1 && this.time <= 27.1)
+      this.audio.volume('classroom', 0.3 * (1 - (this.time - 9.1) / 18));
+    if (this.time > 22.1 && this.time < 27.1)
+      this.material.opacity = (this.time - 22.1) / 5;
+    if (!this.nightApplied && this.time >= 27.1) {
       this.nightApplied = true;
       this.material.opacity = 1;
       this.lights.setNight();
       this.population.setDay(false);
+      this.world.item('flashlight').object.visible = true;
       this.audio.stop('classroom');
       void this.audio.play(
         'siren',
         this.player.camera
           .getWorldPosition(new THREE.Vector3())
           .add(new THREE.Vector3(8, 0, 0)),
-        0.25,
+        0.3,
       );
       void this.audio.play(
         'rain',
         this.world.ref('RainAudio').getWorldPosition(new THREE.Vector3()),
-        0.2,
+        0.23,
         true,
       );
       void this.audio.play(
         'breathing',
         this.player.camera.getWorldPosition(new THREE.Vector3()),
-        0.06,
+        0.08,
         true,
       );
     }
-    if (this.time >= 7.4) this.material.opacity = Math.max(0, 1 - (this.time - 7.4) / 1.6);
-    if (this.time >= 9) {
+    if (this.time >= 28.1)
+      this.material.opacity = Math.max(0, 1 - (this.time - 28.1) / 2);
+    if (this.time >= 30.1) {
       this.time = -1;
       this.material.opacity = 0;
-      this.player.stand(xr);
-      if (run.wake()) this.player.seated = false;
+      run.wake();
     }
   }
 

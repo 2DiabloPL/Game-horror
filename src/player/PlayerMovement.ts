@@ -1,26 +1,15 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-/** Ruch kapsuły: poziomy ruch, małe stopnie, skok i grawitacja są liczone osobno. */
+/** Ruch kapsuły: poziomy ruch, małe stopnie i grawitacja są liczone osobno. */
 export class PlayerMovement {
   readonly position = new THREE.Vector3();
   private verticalSpeed = 0;
   private ray = new THREE.Raycaster();
   readonly radius = 0.22;
   readonly stepHeight = 0.26;
-  /** Prędkość pionowa skoku; grawitacja 12 m/s² daje skok o ok. 1,3 m. */
-  readonly jumpSpeed = 5.6;
-  grounded = false;
 
   constructor(private world: SchoolWorld) {}
-
-  /** Skok działa tylko z podłogi, więc w powietrzu nie ma podwójnego skoku. */
-  jump(): boolean {
-    if (!this.grounded) return false;
-    this.verticalSpeed = this.jumpSpeed;
-    this.grounded = false;
-    return true;
-  }
 
   move(direction: THREE.Vector3, dt: number, headOffset = new THREE.Vector3()): void {
     const solids = this.world.activeSolids();
@@ -37,25 +26,19 @@ export class PlayerMovement {
     }
     const height = this.groundHeight(this.position.clone().add(headOffset), solids);
     if (
-      this.verticalSpeed <= 0 &&
       height !== null &&
       height <= this.position.y + this.stepHeight &&
       height >= this.position.y - 0.25
     ) {
       this.position.y = height;
       this.verticalSpeed = 0;
-      this.grounded = true;
     } else {
       this.verticalSpeed = Math.max(-15, this.verticalSpeed - 12 * dt);
       const next = this.position.y + this.verticalSpeed * dt;
       if (height !== null && next <= height) {
         this.position.y = height;
         this.verticalSpeed = 0;
-        this.grounded = true;
-      } else {
-        this.position.y = next;
-        this.grounded = false;
-      }
+      } else this.position.y = next;
     }
   }
 
@@ -109,6 +92,5 @@ export class PlayerMovement {
   place(position: THREE.Vector3): void {
     this.position.copy(position);
     this.verticalSpeed = 0;
-    this.grounded = false;
   }
 }
