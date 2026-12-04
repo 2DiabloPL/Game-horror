@@ -10,7 +10,12 @@ export class WorldLabel {
   private color: string;
   private lastColor = '';
 
-  constructor(text: string, characterSize: number, color = '#e5eddc') {
+  constructor(
+    text: string,
+    private characterSize: number,
+    color = '#e5eddc',
+    private fitContent = false,
+  ) {
     this.color = color;
     this.canvas.width = 1024;
     this.canvas.height = 512;
@@ -49,6 +54,21 @@ export class WorldLabel {
     lines.forEach((line, index) =>
       context.fillText(line, 512, 256 + (index - (lines.length - 1) / 2) * font * 1.2),
     );
+    if (this.fitContent) {
+      const fontHeight = Math.max(0.06, this.characterSize * 10);
+      this.mesh.geometry.dispose();
+      const geometry = new THREE.PlaneGeometry(
+        longest * fontHeight * 0.56,
+        lines.length * fontHeight * 1.2,
+      );
+      const u = Math.min(0.99, (longest * font * 0.56 + font * 0.25) / 1024);
+      const v = Math.min(0.99, (lines.length * font * 1.2 + font * 0.12) / 512);
+      const uv = geometry.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * u, 0.5 + (uv.getY(i) - 0.5) * v);
+      }
+      this.mesh.geometry = geometry;
+    }
     this.texture.needsUpdate = true;
   }
 }

@@ -46,7 +46,7 @@ export class SchoolRadio {
     const authored = world.equipModel('radio', radio, 0.3);
     if (authored) body.visible = false;
     else radio.add(antenna, display, speaker);
-    radio.position.set(10.98, 4.25, 36.515);
+    radio.position.set(10.98, 4.25, -36.515);
     radio.rotation.y = Math.PI;
     radio.visible = false;
     this.item = world.addItem('radio', radio, body);
@@ -116,12 +116,18 @@ export class SchoolRadio {
       (at.x - x) ** 2 + (at.z - z) ** 2 < radius ** 2;
     const basement = floor < 0.6;
     const ground = Math.abs(floor - 3.34) < 0.6;
+    const stairs = this.world.ref('StairZone').getWorldPosition(new THREE.Vector3());
+    const generator = this.world
+      .ref('GeneratorBody')
+      .getWorldPosition(new THREE.Vector3());
     const cue = this.guidance.update(run, {
-      stairs: ground && close(24.57, 34.8, 2.4),
+      stairs: ground && close(stairs.x, stairs.z, 4),
       basement,
       generator:
-        basement && close(16, 37.59, 2.7) && this.world.zoneContains('GeneratorRoom', at),
-      office: ground && at.x > 31.7 && close(33.83, 10.29, 2.5),
+        basement &&
+        close(generator.x, generator.z, 3.2) &&
+        this.world.zoneContains('GeneratorRoom', at),
+      office: ground && at.x > 31.7 && close(33.83, 14.29, 2.5),
     });
     if (run.phase === 'night') this.story('greeting');
     if (cue !== this.cue) {

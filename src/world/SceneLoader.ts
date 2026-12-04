@@ -57,10 +57,12 @@ export async function loadScene(
   const gltfLoader = new GLTFLoader();
   const characterModels = new Map<string, GLTF>();
   const equipment = new Map<string, THREE.Group>(
-    await Promise.all(Object.entries(data.equipmentModels ?? {}).map(async ([kind, path]) => {
-      const model = await gltfLoader.loadAsync('/assets/' + path);
-      return [kind, model.scene] as const;
-    })),
+    await Promise.all(
+      Object.entries(data.equipmentModels ?? {}).map(async ([kind, path]) => {
+        const model = await gltfLoader.loadAsync('/assets/' + path);
+        return [kind, model.scene] as const;
+      }),
+    ),
   );
   onProgress('Wczytywanie postaci i sześciu klipów animacji…');
   for (const path of ['characters/male.glb', 'characters/female.glb']) {
@@ -105,7 +107,7 @@ export async function loadScene(
       const color = new THREE.Color()
         .setRGB(node.text.color.r, node.text.color.g, node.text.color.b)
         .getStyle();
-      const label = new WorldLabel(node.text.text, node.text.size, color);
+      const label = new WorldLabel(node.text.text, node.text.size, color, true);
       labels.set(node.id, label);
       object.add(label.mesh);
     }
@@ -244,6 +246,8 @@ function readMaterial(
 
 function primitiveGeometry(type: string): THREE.BufferGeometry {
   switch (type) {
+    case 'torus':
+      return new THREE.TorusGeometry(0.5, 0.12, 8, 24).rotateX(-Math.PI / 2);
     case 'sphere':
       return new THREE.SphereGeometry(0.5, 12, 8);
     case 'cylinder':

@@ -24,9 +24,7 @@ test('radio advances on arrival and on completed tasks without repeating earlier
   assert.equal(current({ ...nowhere, basement: true, generator: true }), 'fuel');
   assert.equal(current(), 'fuel');
 
-  run.pour(1, 0.1, 70, true);
-  assert.equal(current(), 'fuel');
-  run.pour(3, 0.1, 70, true);
+  run.connectFuelHose();
   assert.equal(current(), 'wires');
   for (let wire = 0; wire < 4; wire++) run.connectWire(wire, wire);
   assert.equal(current(), 'feed');

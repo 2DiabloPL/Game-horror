@@ -82,7 +82,7 @@ export class Hud {
     if (this.objective.textContent !== objective) this.objective.textContent = objective;
     this.progress.textContent =
       run.phase === 'generator'
-        ? `Paliwo ${Math.round(run.fuel * 100)}% · Przewody ${run.wireCount}/4 · Kabel ${run.feedCount}/2`
+        ? `Rura paliwa ${run.fuelHoseConnected ? '✓' : '—'} · Przewody ${run.wireCount}/4 · Kabel ${run.feedCount}/2`
         : run.phase === 'terminal'
           ? `Terminal ${run.hackStreak}/3`
           : run.phase === 'morning'

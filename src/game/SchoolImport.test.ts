@@ -1,38 +1,28 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
-
-test('authored school additions are included in the playable export', () => {
-  const campus = JSON.parse(readFileSync('public/assets/school-campus.json', 'utf8'));
-  const updatedSchool = campus.report.building.meshes.includes('Outside Paths');
-  const additions = updatedSchool
-    ? ['Outside Paths', 'Teachers Desk.003', 'Wooden Door.009', 'Spocznik piętra L']
-    : ['Jezdnia', 'Blat dębowy', 'Skrzydło 204', 'Spocznik piętra L'];
-  for (const name of additions) {
-    assert.ok(
-      campus.nodes.some(
-        (n: { name: string; active: boolean }) =>
-          n.active && n.name === 'School Assets / ' + name,
-      ),
+const c = JSON.parse(readFileSync('public/assets/school-campus.json', 'utf8'));
+test('one source school is published with no legacy building meshes', () => {
+  for (const name of [
+    'Outside Paths',
+    'Stairs 1',
+    'Stairs 2',
+    'F0R Floor',
+    'Wooden Door.009',
+  ])
+    assert.equal(
+      c.nodes.filter((n: any) => n.name === 'School Assets / ' + name).length,
+      1,
       name,
     );
-  }
-  const exitParents = campus.nodes.filter(
-    (n: { name: string; exitLeaf?: boolean }) =>
-      n.exitLeaf || n.name === 'School Assets / Skrzydło WEJŚCIE',
-  );
-  assert.ok(exitParents.length > 0);
-  assert.ok(
-    exitParents.every((n: { parent: string }) => n.parent === campus.director.ExitHinge),
-  );
-  assert.equal(
-    campus.nodes.find((n: { name: string }) => n.name === 'Annotated stair top landing')
-      .active,
-    false,
-  );
-  const legacySteps = campus.nodes.filter(
-    (n: { name: string }) => n.name === 'Entrance approach step',
-  );
-  assert.ok(legacySteps.length > 0);
-  assert.ok(legacySteps.every((n: { active: boolean }) => !n.active));
+  assert.ok(Object.keys(c.geometries).every((k) => k.startsWith('source:')));
+  assert.ok(!c.nodes.some((n: any) => n.model));
+  assert.equal(c.report.missingAssets.length, 0);
+  for (const m of Object.values(c.materials) as any[])
+    for (const field of ['map', 'normalMap'])
+      if (m[field]) {
+        assert.ok(m[field].startsWith('textures/source/'));
+        assert.ok(existsSync('public/assets/' + m[field]));
+      }
+  assert.equal(c.report.packedTextures, 21);
 });

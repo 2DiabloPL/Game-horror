@@ -214,9 +214,6 @@ export class SchoolGame {
           this.notify('Kreda. Zegar. Piąta lekcja.');
         } else this.notify('Najpierw sprawdź plan lekcji w telefonie.');
         break;
-      case 'cap':
-        this.generator.removeCap();
-        break;
       case 'terminal':
         this.terminal.submit(this.elapsed);
         break;
@@ -274,14 +271,6 @@ export class SchoolGame {
         !this.vr.active && this.desktop.sprinting,
       );
       this.actions.update(dt);
-      this.generator.pour(
-        dt,
-        this.desktop.using,
-        !this.vr.active && this.desktop.using && this.grabs.held[2]?.kind === 'fuelCan'
-          ? this.interaction.aim(this.player.camera)
-          : null,
-        this.vr.active,
-      );
       this.cutscene.update(dt, this.run, this.vr.active);
       this.population.update(dt);
       this.terminal.update(dt);

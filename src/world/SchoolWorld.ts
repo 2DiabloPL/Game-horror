@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SchoolItem, itemKinds, type ItemKind } from '../interactions/SchoolItem';
+import type { SceneNode } from './SceneTypes';
 import type { LoadedScene } from './SceneLoader';
 
 /** Wygodne odwołania do oryginalnych obiektów, bez szukania ich po nazwie co klatkę. */
@@ -7,7 +8,18 @@ export class SchoolWorld {
   readonly items: SchoolItem[];
   readonly solids: THREE.Mesh[];
   private frameSolids: THREE.Mesh[] | null = null;
-  private swingDoors: { hinge: THREE.Object3D; angle: number; exit: boolean; pivot: THREE.Vector3 }[] = [];
+  private swingDoors: {
+    hinge: THREE.Object3D;
+    angle: number;
+    exit: boolean;
+    pivot: THREE.Vector3;
+  }[] = [];
+  private slidingDoors: {
+    carrier: THREE.Object3D;
+    pivot: THREE.Object3D;
+    settings: NonNullable<SceneNode['slidingDoor']>;
+    time: number;
+  }[] = [];
   private readonly doorTarget = new THREE.Quaternion();
   private readonly doorTurn = new THREE.Quaternion();
   private readonly doorAxis = new THREE.Vector3(0, 1, 0);
@@ -25,6 +37,13 @@ export class SchoolWorld {
     this.items = scene.data.items.map((data) => new SchoolItem(this.get(data.id), data));
     this.solids = scene.colliders;
     for (const node of scene.data.nodes) {
+      if (node.slidingDoor)
+        this.slidingDoors.push({
+          carrier: this.get(node.id),
+          pivot: this.get(node.slidingDoor.pivot),
+          settings: node.slidingDoor,
+          time: 0,
+        });
       if (node.classroomDoor || node.swingAngle !== undefined)
         this.swingDoors.push({
           hinge: this.get(node.id),
@@ -48,12 +67,15 @@ export class SchoolWorld {
     this.ref('Handprint').visible = false;
     const flashlight = this.item('flashlight').object;
     const originalParts = [...flashlight.children];
-    if (this.equipModel('flashlight', flashlight, 0.27, (model) => {
-      model.rotation.y = Math.PI;
-    })) {
+    if (
+      this.equipModel('flashlight', flashlight, 0.27, (model) => {
+        model.rotation.y = Math.PI;
+      })
+    ) {
       for (const part of originalParts)
         for (const mesh of part.children)
-          if (mesh instanceof THREE.Mesh && !mesh.userData.colliderOwner) mesh.visible = false;
+          if (mesh instanceof THREE.Mesh && !mesh.userData.colliderOwner)
+            mesh.visible = false;
     }
     flashlight.visible = false;
   }
@@ -63,6 +85,28 @@ export class SchoolWorld {
   }
 
   updateSwingDoors(position: THREE.Vector3, dt: number, exitOpen: boolean): void {
+    for (const door of this.slidingDoors) {
+      const { carrier, pivot, settings } = door;
+      const [x, y, z] = settings.approach;
+      const near =
+        Math.abs(position.y - y) < 2.8 &&
+        Math.hypot(position.x - x, position.z - z) < settings.range;
+      const duration = settings.slideDuration + settings.turnDuration;
+      door.time = THREE.MathUtils.clamp(door.time + (near ? dt : -dt), 0, duration);
+      const slide = THREE.MathUtils.smoothstep(door.time, 0, settings.slideDuration);
+      const turn = THREE.MathUtils.smoothstep(
+        door.time,
+        settings.slideDuration,
+        duration,
+      );
+      carrier.position
+        .copy(this.initial.get(carrier)!.position)
+        .addScaledVector(new THREE.Vector3(...settings.translation), slide);
+      pivot.quaternion
+        .copy(this.initial.get(pivot)!.rotation)
+        .multiply(this.doorTurn.setFromAxisAngle(this.doorAxis, settings.angle * turn));
+      carrier.updateWorldMatrix(true, true);
+    }
     for (const { hinge, angle, pivot, exit } of this.swingDoors) {
       hinge.getWorldPosition(pivot);
       const near =
@@ -128,7 +172,9 @@ export class SchoolWorld {
     if (!(longest > 0)) return false;
     const mount = new THREE.Group();
     mount.scale.setScalar(size / longest);
-    mount.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-size / longest);
+    mount.position
+      .copy(bounds.getCenter(new THREE.Vector3()))
+      .multiplyScalar(-size / longest);
     mount.add(model);
     object.add(mount);
     return true;
@@ -216,6 +262,7 @@ export class SchoolWorld {
 
   reset(): void {
     this.invalidateSolids();
+    for (const door of this.slidingDoors) door.time = 0;
     for (const [object, initial] of this.initial) {
       object.position.copy(initial.position);
       object.quaternion.copy(initial.rotation);

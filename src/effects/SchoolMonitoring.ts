@@ -22,7 +22,6 @@ export class SchoolMonitoring {
   private readonly nightVision = new THREE.AmbientLight('#a9d8b8', 1.15);
   private readonly seatedBody: THREE.Object3D;
   private readonly position = new THREE.Vector3();
-  private readonly direction = new THREE.Vector3();
   private selected = 0;
   frames = 0;
 
@@ -41,13 +40,8 @@ export class SchoolMonitoring {
       nextFrame: 0,
     }));
     this.seatedBody = world.ref('SeatedBody');
-    const screen = world.scene.root.getObjectByName('School Assets / Ekran terminala')!;
-    const bounds = new THREE.Box3().setFromObject(screen);
-    const center = bounds.getCenter(new THREE.Vector3());
-    center.z = bounds.max.z + 0.002;
-    this.monitor.position.copy(screen.worldToLocal(center));
-    screen.add(this.monitor);
-    const width = bounds.max.x - bounds.min.x - 0.012;
+    world.ref('MonitoringScreen').add(this.monitor);
+    const width = 0.69;
     const height = (width * 9) / 16;
     this.display = new THREE.MeshBasicMaterial({
       map: this.texture(0),
@@ -73,7 +67,11 @@ export class SchoolMonitoring {
     const mapSize = height * 0.53;
     const map = new THREE.Mesh(
       new THREE.PlaneGeometry(mapSize, mapSize),
-      new THREE.MeshBasicMaterial({ map: this.mapTexture, fog: false, toneMapped: false }),
+      new THREE.MeshBasicMaterial({
+        map: this.mapTexture,
+        fog: false,
+        toneMapped: false,
+      }),
     );
     map.position.set((width - mapSize) / 2 - 0.01, (height - mapSize) / 2 - 0.01, 0.002);
     map.visible = this.feeds.length > 0;
@@ -95,20 +93,35 @@ export class SchoolMonitoring {
     return this.streams[index]?.target.texture ?? null;
   }
 
-  drawFloor(ctx: CanvasRenderingContext2D, index: number, x: number, y: number, width: number, height: number): void {
+  drawFloor(
+    ctx: CanvasRenderingContext2D,
+    index: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void {
     const active = this.feeds[index];
     if (!active) return;
     const floor = this.feeds.filter((feed) => feed.floor === active.floor);
     const plan = this.world.scene.data.floorMaps?.[active.floor] ?? [];
-    const xs = [...floor.map((feed) => feed.position[0]), ...plan.flatMap(([x1, , x2]) => [x1, x2])];
-    const zs = [...floor.map((feed) => feed.position[2]), ...plan.flatMap(([, z1, , z2]) => [z1, z2])];
+    const xs = [
+      ...floor.map((feed) => feed.position[0]),
+      ...plan.flatMap(([x1, , x2]) => [x1, x2]),
+    ];
+    const zs = [
+      ...floor.map((feed) => feed.position[2]),
+      ...plan.flatMap(([, z1, , z2]) => [z1, z2]),
+    ];
     const minX = Math.min(...xs) - 3;
     const minZ = Math.min(...zs) - 3;
     const spanX = Math.max(...xs) + 3 - minX;
     const spanZ = Math.max(...zs) + 3 - minZ;
     const scale = Math.min((width - 10) / spanX, (height - 10) / spanZ);
-    const px = (value: number) => x + (width - spanX * scale) / 2 + (value - minX) * scale;
-    const py = (value: number) => y + (height - spanZ * scale) / 2 + (value - minZ) * scale;
+    const px = (value: number) =>
+      x + (width - spanX * scale) / 2 + (value - minX) * scale;
+    const py = (value: number) =>
+      y + (height - spanZ * scale) / 2 + (value - minZ) * scale;
     ctx.fillStyle = '#e8ecde';
     ctx.fillText(floorNames[active.floor] ?? '', x, y - 10);
     ctx.strokeStyle = '#506c61';
@@ -185,9 +198,6 @@ export class SchoolMonitoring {
         const feed = this.feeds[index];
         this.camera.position.fromArray(feed.position);
         this.camera.quaternion.fromArray(feed.rotation);
-        // Keep the lens direction from Blender and use the school's vertical axis for roll.
-        this.camera.getWorldDirection(this.direction);
-        this.camera.lookAt(this.direction.add(this.camera.position));
         this.camera.fov = feed.fov;
         this.camera.updateProjectionMatrix();
         lightView(this.camera.position);
