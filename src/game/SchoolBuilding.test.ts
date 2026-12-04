@@ -24,12 +24,13 @@ test('source school replaces the old building and keeps player/task anchors on t
   assert.equal(world.zoneContains('GeneratorRoom', world.ref('Player').position), false);
 });
 
-function walk(m: PlayerMovement, points: number[][]) {
+function walk(m: PlayerMovement, points: number[][], updateDoors = false) {
   for (const [x, y, z] of points) {
     for (let i = 0; i < 2500; i++) {
       const delta = new THREE.Vector3(x - m.position.x, 0, z - m.position.z);
       if (delta.length() < 0.035) break;
       delta.setLength(Math.min(2.4, delta.length() / 0.016));
+      if (updateDoors) world.updateSwingDoors(m.position, 0.016, true);
       m.move(delta, 0.016);
     }
     assert.ok(
@@ -68,13 +69,13 @@ test('actual imported collisions allow basement-to-first-floor stairs in both di
 
 test('annotated rooms, basement stairs and all puzzle positions remain accessible', () => {
  const paths=JSON.parse(readFileSync('src/game/fixtures/school-routes.json','utf8'));
- world.ref('ExitHinge').rotateY(THREE.MathUtils.degToRad(95));world.beginFrame();
  const m=new PlayerMovement(world);m.place(world.ref('Player').position);
- walk(m,[[32.4,3.34,1.2],[32.4,3.34,.4],...paths.entry,[29,3.34,8.4],...paths.classroom,...paths.toStairs]);
+ const follow = (points: number[][]) => walk(m, points, true);
+ follow([[32.4,3.34,1.2],[32.4,3.34,.4],...paths.entry,[29,3.34,8.4],...paths.classroom,...paths.toStairs]);
  const down=[[24.57246,1.68,38.65],[26.3,1.68,38.65],[26.3,.02,34.8]];
- walk(m,down);walk(m,paths.generator);walk(m,paths.wires);walk(m,paths.starter);walk(m,paths.feedB);
- walk(m,[...paths.feedB].reverse());walk(m,[...paths.starter].reverse());walk(m,[...paths.wires].reverse());walk(m,[...paths.generator].reverse());
- walk(m,[[26.3,1.68,38.65],[24.57246,1.68,38.65],[24.57246,3.34,34.8],...paths.office,...paths.return]);
+ follow(down);follow(paths.generator);follow(paths.wires);follow(paths.starter);follow(paths.feedB);
+ follow([...paths.feedB].reverse());follow([...paths.starter].reverse());follow([...paths.wires].reverse());follow([...paths.generator].reverse());
+ follow([[26.3,1.68,38.65],[24.57246,1.68,38.65],[24.57246,3.34,34.8],...paths.office,...paths.return]);
 });
 
 test('classroom staircase connects the ground floor to the top floor in both directions', () => {

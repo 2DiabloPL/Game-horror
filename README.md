@@ -79,7 +79,7 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 
 Podmień jeden plik w folderze projektu: **`sources/school/School Assets.blend`**. Zachowaj dokładnie tę nazwę. Przy uruchomionym `npm run dev` gra automatycznie wyeksportuje nowy model i odświeży stronę. `npm run build` także wykona eksport, jeśli plik się zmienił. Nie trzeba ręcznie uruchamiać polecenia Blendera ani podmieniać plików w `public/assets`.
 
-Na komputerze musi być **Blender 4.5**. Jeśli nie jest zainstalowany w `C:/Program Files/Blender Foundation/Blender 4.5/`, ustaw zmienną `BLENDER_EXECUTABLE` na ścieżkę do `blender.exe` albo dodaj Blendera do `PATH`.
+Do ponownego eksportu z plikiem `sources/school/School Systems.blend` użyj **Blendera 5.2 lub nowszego**. Jeśli Blender jest w innym folderze niż `C:/Program Files/Blender Foundation/Blender 5.2/`, ustaw `BLENDER_EXECUTABLE` na ścieżkę do `blender.exe` albo dodaj Blendera do `PATH`.
 
 Eksporter zakłada określone nazwy obiektów i układ szkoły. Zupełnie inny budynek może wymagać dostosowania eksportera i miejsc rozgrywki. Po zmianie sprawdź przejścia, kolizje i zadania w grze.
 

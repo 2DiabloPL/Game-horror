@@ -9,7 +9,7 @@ const run = promisify(execFile);
 
 function blenderExecutable(): string {
   if (process.env.BLENDER_EXECUTABLE) return process.env.BLENDER_EXECUTABLE;
-  const windowsDefault = 'C:/Program Files/Blender Foundation/Blender 4.5/blender.exe';
+  const windowsDefault = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
   return process.platform === 'win32' && existsSync(windowsDefault)
     ? windowsDefault
     : 'blender';
@@ -22,7 +22,10 @@ async function syncSchoolModel(root: string): Promise<boolean> {
   const glb = resolve(root, 'public/assets/buildings/school-assets.glb');
   if (!existsSync(source)) throw new Error(`Brak modelu szkoły: ${source}`);
 
-  const hash = createHash('sha256').update(readFileSync(source)).digest('hex');
+  const systems = resolve(root, 'sources/school/School Systems.blend');
+  const fingerprint = createHash('sha256').update(readFileSync(source));
+  if (existsSync(systems)) fingerprint.update(readFileSync(systems));
+  const hash = fingerprint.digest('hex');
   if (existsSync(campus) && existsSync(geometry) && existsSync(glb)) {
     try {
       const data = JSON.parse(readFileSync(campus, 'utf8'));
@@ -73,11 +76,13 @@ export function schoolModelPlugin(): Plugin {
     async configureServer(server) {
       const source = resolve(server.config.root, 'sources/school/School Assets.blend');
       await syncSchoolModel(server.config.root);
-      server.watcher.add(source);
+      const systems = resolve(server.config.root, 'sources/school/School Systems.blend');
+      server.watcher.add([source, systems]);
       let timer: ReturnType<typeof setTimeout> | undefined;
       let pending = Promise.resolve();
       server.watcher.on('all', (event, changed) => {
-        if (changed !== source || (event !== 'add' && event !== 'change')) return;
+        if (resolve(changed) !== source && resolve(changed) !== systems) return;
+        if (!['add', 'change', 'unlink'].includes(event)) return;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
           pending = pending

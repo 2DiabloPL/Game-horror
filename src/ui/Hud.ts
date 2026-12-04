@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WorldLabel } from './WorldLabel';
+import type { VoiceLine } from '../game/SchoolDialogue';
 import type { SchoolRun } from '../game/SchoolRun';
 
 export class Hud {
@@ -8,11 +9,13 @@ export class Hud {
   private playLabel = document.getElementById('play-label')!;
   private reset = document.getElementById('reset')!;
   private context = document.getElementById('menu-context')!;
-  private objectiveLabel = document.getElementById('objective-label')!;
   private objective = document.getElementById('objective')!;
   private progress = document.getElementById('progress')!;
   private hint = document.getElementById('hint')!;
   private message = document.getElementById('message')!;
+  private dialogue = document.getElementById('dialogue')!;
+  private speaker = document.getElementById('dialogue-speaker')!;
+  private line = document.getElementById('dialogue-line')!;
   private vrLabel: WorldLabel;
   private vrPanel = new THREE.Group();
 
@@ -47,7 +50,7 @@ export class Hud {
       (document.getElementById(id) as HTMLButtonElement).disabled = false;
   }
 
-  setMenu(running: boolean, xr: boolean, started = false): void {
+  setMenu(running: boolean, xr: boolean, started = false, phoneCamera = false): void {
     const show = !running && !xr;
     const justOpened = show && this.menu.classList.contains('hidden');
     this.menu.classList.toggle('hidden', !show);
@@ -61,16 +64,22 @@ export class Hud {
       if (justOpened) this.play.focus({ preventScroll: true });
     }
     document.getElementById('hud')!.classList.toggle('hidden', !running || xr);
-    document.getElementById('crosshair')!.classList.toggle('hidden', xr || !running);
+    document
+      .getElementById('crosshair')!
+      .classList.toggle('hidden', xr || !running || phoneCamera);
     this.vrPanel.visible = xr;
   }
 
-  update(run: SchoolRun, prompt: string, note: string, radio: string): void {
-    this.objectiveLabel.textContent = radio
-      ? 'Krótkofalówka · R — powtórz'
-      : 'Dzwonek na przerwę / Cel';
-    const objective = radio || run.objective;
-    this.objective.textContent = objective;
+  update(
+    run: SchoolRun,
+    prompt: string,
+    note: string,
+    routeObjective: string | undefined,
+    subtitle: VoiceLine | null,
+    radioTaken: boolean,
+  ): void {
+    const objective = routeObjective ?? run.objective;
+    if (this.objective.textContent !== objective) this.objective.textContent = objective;
     this.progress.textContent =
       run.phase === 'generator'
         ? `Paliwo ${Math.round(run.fuel * 100)}% · Przewody ${run.wireCount}/4 · Kabel ${run.feedCount}/2`
@@ -78,20 +87,29 @@ export class Hud {
           ? `Terminal ${run.hackStreak}/3`
           : run.phase === 'morning'
             ? 'Sala 204 · parter'
-            : run.phase === 'night' && !radio
+            : run.phase === 'night' && !radioTaken
               ? 'Krótkofalówka leży obok latarki w sali 204.'
               : '';
     this.hint.textContent = prompt;
     this.hint.classList.toggle('hidden', !prompt);
     this.message.textContent = note;
     this.message.classList.toggle('hidden', !note);
+    this.dialogue.classList.toggle('hidden', !subtitle);
+    if (subtitle) {
+      if (this.speaker.textContent !== subtitle.speaker)
+        this.speaker.textContent = subtitle.speaker;
+      if (this.line.textContent !== subtitle.text) this.line.textContent = subtitle.text;
+    }
     this.vrLabel.update(
-      (radio ? 'KRÓTKOFALÓWKA\n' : '') +
+      'AKTUALNE ZADANIE\n' +
         this.wrap(objective, 48) +
         '\n' +
         (this.progress.textContent ?? '') +
         '\n' +
-        this.wrap(note || prompt, 48),
+        this.wrap(
+          subtitle ? `${subtitle.speaker}: ${subtitle.text}` : note || prompt,
+          48,
+        ),
     );
   }
 
