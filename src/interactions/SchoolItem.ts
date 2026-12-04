@@ -14,6 +14,8 @@ export const itemKinds = [
   'door',
   'serviceDoor',
   'fuelInlet',
+  'monitor',
+  'radio',
 ] as const;
 export type ItemKind = (typeof itemKinds)[number];
 
@@ -64,6 +66,8 @@ export class SchoolItem {
       seat: 'Twoje miejsce',
       fuelInlet: 'Wlew paliwa',
       cap: 'Korek',
+      monitor: 'Monitoring · następna kamera',
+      radio: this.object.userData.mounted ? 'Powtórz komunikat' : 'Weź krótkofalówkę',
     };
     return names[this.kind] ?? this.prompt;
   }

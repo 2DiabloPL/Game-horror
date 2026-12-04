@@ -5,6 +5,7 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 export class PlayerMovement {
   readonly position = new THREE.Vector3();
   private verticalSpeed = 0;
+  private jumping = false;
   private ray = new THREE.Raycaster();
   readonly radius = 0.22;
   readonly stepHeight = 0.26;
@@ -25,6 +26,10 @@ export class PlayerMovement {
       }
     }
     const height = this.groundHeight(this.position.clone().add(headOffset), solids);
+    if (this.jumping) {
+      this.advanceJump(dt, height, solids, headOffset);
+      return;
+    }
     if (
       height !== null &&
       height <= this.position.y + this.stepHeight &&
@@ -42,6 +47,55 @@ export class PlayerMovement {
     }
   }
 
+  jump(headOffset = new THREE.Vector3()): void {
+    if (this.jumping || this.verticalSpeed < 0) return;
+    const floor = this.groundHeight(this.position.clone().add(headOffset));
+    if (floor === null || Math.abs(floor - this.position.y) > 0.06) return;
+    this.jumping = true;
+    this.verticalSpeed = 4.2;
+  }
+
+  private advanceJump(
+    dt: number,
+    floor: number | null,
+    solids: THREE.Mesh[],
+    headOffset: THREE.Vector3,
+  ): void {
+    const speed = this.verticalSpeed;
+    this.verticalSpeed = Math.max(-15, speed - 12 * dt);
+    const distance = ((speed + this.verticalSpeed) / 2) * dt;
+    if (distance > 0) {
+      const up = new THREE.Vector3(0, 1, 0);
+      const head = this.position.clone().add(headOffset).addScaledVector(up, 1.5);
+      this.ray.far = distance + 0.02;
+      for (const [x, z] of [
+        [0, 0],
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ]) {
+        const origin = head
+          .clone()
+          .add(new THREE.Vector3(x * this.radius, 0, z * this.radius));
+        this.ray.set(origin, up);
+        const hit = this.ray.intersectObjects(solids, false)[0];
+        if (hit) this.ray.far = hit.distance;
+      }
+      if (this.ray.far < distance + 0.02) {
+        this.position.y += Math.max(0, this.ray.far - 0.02);
+        this.verticalSpeed = 0;
+      } else this.position.y += distance;
+      return;
+    }
+    const next = this.position.y + distance;
+    if (floor !== null && floor <= this.position.y + 0.02 && next <= floor) {
+      this.position.y = floor;
+      this.verticalSpeed = 0;
+      this.jumping = false;
+    } else this.position.y = next;
+  }
+
   private canMove(
     delta: THREE.Vector3,
     solids: THREE.Mesh[],
@@ -52,7 +106,7 @@ export class PlayerMovement {
     this.ray.far = delta.length() + this.radius;
     // The lowest ray must sit just above allowed steps, or a 30cm shelf
     // plinth can pass below it and snap the feet into the shelving.
-    for (const height of [this.stepHeight + 0.02, 0.9, 1.5]) {
+    for (const height of [this.jumping ? 0.02 : this.stepHeight + 0.02, 0.9, 1.5]) {
       const origin = this.position
         .clone()
         .add(headOffset)
@@ -92,5 +146,6 @@ export class PlayerMovement {
   place(position: THREE.Vector3): void {
     this.position.copy(position);
     this.verticalSpeed = 0;
+    this.jumping = false;
   }
 }

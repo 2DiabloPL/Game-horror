@@ -68,11 +68,11 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 
 ## Sterowanie
 
-- **WASD** — ruch, **Shift** — sprint, **mysz** — rozglądanie.
+- **WASD** — ruch, **Spacja** — skok, **Shift** — sprint, **mysz** — rozglądanie.
 - **E** — interakcja/chwyt, **LPM** — użycie, **PPM lub Q** — odłożenie.
 - **T** — telefon z celem zadania, **F** — latarka, **Esc** — menu.
 - Bez blokady myszy: strzałki lub przeciąganie środkowym przyciskiem myszy.
-- **VR:** lewy drążek — ruch, prawy — obrót, spust — chwyt/interakcja, A/X — latarka.
+- **VR:** lewy drążek — ruch, prawy — obrót, spust — chwyt/interakcja, A/X — latarka, B/Y — skok.
 - **F8 / DEV** — notatki miejsc; zapis w `dev-notes/locations.json`. Działa lokalnie przez `npm run dev` lub `npm run dev:https`.
 
 ## Edycja lub podmiana szkoły
