@@ -1,0 +1,4 @@
+import{schoolFixture}from'../src/game/SchoolFixture';import*as T from'three';import{PlayerMovement}from'../src/player/PlayerMovement';
+const w=schoolFixture(),m=new PlayerMovement(w),sol=w.activeSolids();
+for(let z=30;z<=44;z+=.4){let row='';for(let x=12;x<=29;x+=.4){let p=new T.Vector3(x,0.02,z),h=m.groundHeight(p.clone().add(new T.Vector3(0,.5,0)),sol);let blocked=h===null||Math.abs(h-0.02)>.07;for(const [dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])for(const y of[.28,.9,1.5]){const hit=new T.Raycaster(p.clone().add(new T.Vector3(0,y,0)),new T.Vector3(dx,0,dz),0,.3).intersectObjects(sol,false)[0];if(hit)blocked=true;}row+=blocked?'#':'.';}console.log(z.toFixed(1),row);}
+for(const z of[33.6,34,34.4]){const p=new T.Vector3(9.8,4.24,z);console.log('door',z,new T.Raycaster(p,new T.Vector3(0,0,1),0,1).intersectObjects(sol,false).map(h=>[h.object.parent?.name,h.distance]));}

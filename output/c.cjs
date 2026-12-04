@@ -1,0 +1,1 @@
+async(page)=>{const errs=[];page.on('console',m=>{if(m.type()==='error')errs.push(m.text())});page.on('pageerror',e=>errs.push(String(e)));await page.reload();await page.waitForTimeout(4000);await page.keyboard.press('F9');await page.waitForTimeout(500);return {errs,hidden:await page.locator('section[aria-label="Edytor układu"]').getAttribute('class')}}

@@ -1,0 +1,18 @@
+
+> blackout-web@0.4.0 dev
+> vite --host 0.0.0.0
+
+[2m19:37:06[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m Re-optimizing dependencies because vite config has changed
+
+  [32m[1mVITE[22m v8.4.0[39m  [2mready in [0m[1m834[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5175[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://100.125.177.2:[1m5175[22m/[39m  [2mTailscale[22m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.1.121:[1m5175[22m/[39m  [2mEthernet 2[22m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.56.1:[1m5175[22m/[39m   [2mEthernet 3[22m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://172.24.160.1:[1m5175[22m/[39m   [2mvEthernet (WSL (Hyp…[22m
+[2m19:38:29[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/ui/LayoutEditor.ts[22m
+[2m19:38:29[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/style.css[22m
+[2m19:38:30[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/style.css[22m
+[2m19:40:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/style.css[22m
+[2m19:40:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/style.css[22m
