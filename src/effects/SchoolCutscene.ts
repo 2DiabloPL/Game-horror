@@ -6,6 +6,12 @@ import type { SchoolAudio } from './SchoolAudio';
 import type { SchoolLights } from './SchoolLights';
 import type { SchoolPopulation } from './SchoolPopulation';
 
+const bellAt = 1.4;
+const fadeOutAt = 2.5;
+const blackoutAt = 3;
+const fadeInAt = blackoutAt + 1;
+const wakeAt = fadeInAt + 2;
+
 export class SchoolCutscene {
   private material = new THREE.MeshBasicMaterial({
     color: '#000000',
@@ -116,7 +122,7 @@ export class SchoolCutscene {
       );
     }
     if (xr && this.time < 0.5) this.material.opacity = Math.max(0, 1 - this.time * 2);
-    if (!this.bellPlayed && this.time >= 9.1) {
+    if (!this.bellPlayed && this.time >= bellAt) {
       this.bellPlayed = true;
       void this.audio.play(
         'bell',
@@ -124,11 +130,14 @@ export class SchoolCutscene {
         0.45,
       );
     }
-    if (this.time >= 9.1 && this.time <= 27.1)
-      this.audio.volume('classroom', 0.3 * (1 - (this.time - 9.1) / 18));
-    if (this.time > 22.1 && this.time < 27.1)
-      this.material.opacity = (this.time - 22.1) / 5;
-    if (!this.nightApplied && this.time >= 27.1) {
+    if (this.time >= bellAt && this.time < blackoutAt)
+      this.audio.volume(
+        'classroom',
+        0.3 * (1 - (this.time - bellAt) / (blackoutAt - bellAt)),
+      );
+    if (this.time >= fadeOutAt && this.time < blackoutAt)
+      this.material.opacity = (this.time - fadeOutAt) / (blackoutAt - fadeOutAt);
+    if (!this.nightApplied && this.time >= blackoutAt) {
       this.nightApplied = true;
       this.material.opacity = 1;
       this.lights.setNight();
@@ -155,9 +164,9 @@ export class SchoolCutscene {
         true,
       );
     }
-    if (this.time >= 28.1)
-      this.material.opacity = Math.max(0, 1 - (this.time - 28.1) / 2);
-    if (this.time >= 30.1) {
+    if (this.time >= fadeInAt)
+      this.material.opacity = Math.max(0, (wakeAt - this.time) / (wakeAt - fadeInAt));
+    if (this.time >= wakeAt) {
       this.time = -1;
       this.material.opacity = 0;
       run.wake();

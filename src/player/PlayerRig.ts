@@ -39,12 +39,20 @@ export class PlayerRig {
     const direction = forward.multiplyScalar(-y).addScaledVector(right, x);
     if (direction.length() > 1) direction.normalize();
     direction.multiplyScalar(xr ? 1.7 : 3.6 * (sprint ? 3 : 1));
-    const headOffset = xr
+    this.movement.move(direction, dt, this.headOffset(xr));
+    this.root.position.copy(this.movement.position);
+  }
+
+  jump(xr: boolean): void {
+    if (!this.seated) this.movement.jump(this.headOffset(xr));
+  }
+
+  private headOffset(xr: boolean): THREE.Vector3 {
+    const offset = xr
       ? this.camera.getWorldPosition(new THREE.Vector3()).sub(this.root.position)
       : new THREE.Vector3();
-    headOffset.y = 0;
-    this.movement.move(direction, dt, headOffset);
-    this.root.position.copy(this.movement.position);
+    offset.y = 0;
+    return offset;
   }
 
   snapTurn(angle: number, head: THREE.Object3D): void {
@@ -101,7 +109,11 @@ export class PlayerRig {
       this.camera.getWorldQuaternion(new THREE.Quaternion()),
       'YXZ',
     );
-    this.camera.position.set(0, active ? 0 : this.seated ? 1.18 : this.standingEyeHeight, 0);
+    this.camera.position.set(
+      0,
+      active ? 0 : this.seated ? 1.18 : this.standingEyeHeight,
+      0,
+    );
     this.root.rotation.set(0, active ? heading.y : 0, 0);
     if (active) this.camera.quaternion.identity();
     else

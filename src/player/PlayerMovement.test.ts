@@ -82,6 +82,49 @@ test('a ledge above the step limit blocks movement instead of snapping onto a sh
   assert.ok(Math.abs(movement.position.y) < 0.01);
 });
 
+test('a jump can land on a raised platform and cannot be repeated in the air', () => {
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 10));
+  floor.position.y = -0.1;
+  const platform = new THREE.Mesh(new THREE.BoxGeometry(2, 0.4, 2));
+  platform.position.set(0, 0.2, -2);
+  floor.updateMatrixWorld();
+  platform.updateMatrixWorld();
+  const world = { activeSolids: () => [floor, platform] } as unknown as SchoolWorld;
+  const movement = new PlayerMovement(world);
+  movement.jump();
+  let peak = 0;
+  for (let frame = 0; frame < 60; frame++) {
+    if (frame === 22) movement.jump();
+    movement.move(new THREE.Vector3(0, 0, -3), 0.016);
+    peak = Math.max(peak, movement.position.y);
+  }
+  assert.ok(peak > 0.65 && peak < 0.8, `jump peak was ${peak}`);
+  assert.ok(movement.position.z < -1);
+  assert.ok(Math.abs(movement.position.y - 0.4) < 0.01);
+  movement.jump();
+  movement.move(new THREE.Vector3(), 0.016);
+  assert.ok(movement.position.y > 0.4);
+});
+
+test('a low ceiling stops the rise and the player returns to the floor', () => {
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 10));
+  floor.position.y = -0.1;
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 2));
+  ceiling.position.set(1.12, 1.9, 0);
+  floor.updateMatrixWorld();
+  ceiling.updateMatrixWorld();
+  const world = { activeSolids: () => [floor, ceiling] } as unknown as SchoolWorld;
+  const movement = new PlayerMovement(world);
+  movement.jump();
+  let peak = 0;
+  for (let frame = 0; frame < 60; frame++) {
+    movement.move(new THREE.Vector3(), 0.016);
+    peak = Math.max(peak, movement.position.y);
+  }
+  assert.ok(peak > 0.25 && peak < 0.3, `jump peak was ${peak}`);
+  assert.ok(Math.abs(movement.position.y) < 0.01);
+});
+
 test('desktop sprint travels exactly three times walking distance and releases to walking', async () => {
   const { PlayerRig } = await import('./PlayerRig.ts');
   globalThis.innerWidth = 1280;

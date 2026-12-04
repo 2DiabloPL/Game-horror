@@ -207,6 +207,7 @@ export class PlayerActions {
     if (this.game.vr.active) {
       const item =
         this.game.interaction.near(this.game.vr.grips[1]) ??
+        this.game.interaction.near(this.game.vr.grips[0]) ??
         this.game.interaction.aim(this.game.vr.aims[1]) ??
         this.game.interaction.aim(this.game.vr.aims[0]);
       return item

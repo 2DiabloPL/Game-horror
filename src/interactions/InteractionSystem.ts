@@ -31,7 +31,13 @@ export class InteractionSystem {
     let best = 0.18;
     let nearest: SchoolItem | null = null;
     for (const item of this.world.items) {
-      if (!item.visible || item.socket || item.connected || item.holder !== null)
+      if (
+        !item.visible ||
+        item.socket ||
+        item.connected ||
+        item.holder !== null ||
+        (item.kind === 'radio' && item.object.parent === grip)
+      )
         continue;
       const distance = item.position.distanceTo(position);
       if (distance < best) {
