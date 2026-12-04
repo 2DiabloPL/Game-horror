@@ -15,6 +15,7 @@ import { SchoolLights } from '../effects/SchoolLights';
 import { SchoolPopulation } from '../effects/SchoolPopulation';
 import { SchoolCutscene } from '../effects/SchoolCutscene';
 import { SchoolMonitoring } from '../effects/SchoolMonitoring';
+import { PlayerAvatar } from '../effects/PlayerAvatar';
 import { SchoolRadio } from '../effects/SchoolRadio';
 import { Hud } from '../ui/Hud';
 import { SchoolPhone } from '../ui/SchoolPhone';
@@ -48,6 +49,7 @@ export class SchoolGame {
   private doorClosed: THREE.Quaternion;
   private serviceOpen: THREE.Quaternion;
   private head = new THREE.Vector3();
+  private readonly avatar: PlayerAvatar;
 
   constructor(
     readonly world: SchoolWorld,
@@ -56,6 +58,7 @@ export class SchoolGame {
     canvas: HTMLCanvasElement,
   ) {
     this.player = new PlayerRig(world, scene);
+    this.avatar = new PlayerAvatar(world, scene, this.player);
     this.audio = new SchoolAudio(world, scene, this.player.camera);
     this.monitoring = new SchoolMonitoring(world, scene, renderer);
     this.radio = new SchoolRadio(world, this.audio);
@@ -69,7 +72,11 @@ export class SchoolGame {
       this.audio,
     );
     this.grabs = new GrabSystem(world);
-    this.phone = new SchoolPhone(world.item('phone'), this.player.camera);
+    this.phone = new SchoolPhone(
+      world.item('phone'),
+      this.player.camera,
+      this.monitoring,
+    );
     this.interaction = new InteractionSystem(world);
     this.generator = new GeneratorPuzzle(
       world,
@@ -131,6 +138,10 @@ export class SchoolGame {
 
   get running(): boolean {
     return this.desktop.active || this.vr.active;
+  }
+
+  get phoneAvailable(): boolean {
+    return this.run.phase !== 'blackout' && this.run.phase !== 'complete';
   }
 
   private jump(xr: boolean): void {
@@ -279,12 +290,18 @@ export class SchoolGame {
         void this.audio.play('step', this.player.root.position, 0.16);
       }
     }
-    this.phone.update(running ? dt : 0, this.run.phase === 'morning', this.vr.active);
+    this.phone.update(
+      running ? dt : 0,
+      this.run.phase === 'morning',
+      this.vr.active,
+      this.phoneAvailable,
+    );
     this.updateDoors(dt);
     this.generator.update(this.elapsed, running ? dt : 0);
-    if (this.vr.active)
-      this.head.setFromMatrixPosition(this.renderer.xr.getCamera().matrixWorld);
+    const view = this.vr.active ? this.renderer.xr.getCamera() : this.player.camera;
+    if (this.vr.active) this.head.setFromMatrixPosition(view.matrixWorld);
     else this.player.camera.getWorldPosition(this.head);
+    this.avatar.update(running ? dt : 0, this.head, view.matrixWorld);
     this.lights.update(this.run, this.head, this.elapsed, running ? dt : 0);
     this.audio.update(this.run, !running);
     if (running)
@@ -309,6 +326,8 @@ export class SchoolGame {
         this.head,
         this.player.camera,
         this.run.phase !== 'morning',
+        this.phone.liveChannel,
+        this.world.item('phone').object,
       );
   }
 

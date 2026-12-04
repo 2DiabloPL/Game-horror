@@ -14,8 +14,7 @@ export class PlayerActions {
   constructor(private game: SchoolGame) {}
 
   togglePhone(): void {
-    if (!this.game.running || this.game.vr.active || this.game.run.phase !== 'morning')
-      return;
+    if (!this.game.running || this.game.vr.active || !this.game.phoneAvailable) return;
     if (this.game.grabs.held[2]?.kind === 'phone') {
       this.drop(2);
       return;
@@ -42,7 +41,7 @@ export class PlayerActions {
       this.game.run.phase === 'complete'
     )
       return false;
-    if (item.kind === 'phone') return this.game.run.phase === 'morning';
+    if (item.kind === 'phone') return true;
     if (item.kind === 'flashlight') return this.game.run.phase !== 'morning';
     return (
       this.game.run.phase === 'generator' &&
@@ -59,6 +58,10 @@ export class PlayerActions {
     )
       return;
     const source = hand === 2 ? this.game.player.camera : this.game.vr.aims[hand];
+    if (hand < 2 && this.game.phone.aimsAt(source)) {
+      this.game.phone.advance(this.game.run.phase === 'morning');
+      return;
+    }
     const item =
       hand === 2 && this.game.run.phase === 'morning' && !this.game.run.phoneRead
         ? this.game.world.item('phone')
@@ -67,7 +70,7 @@ export class PlayerActions {
           : (this.game.interaction.near(this.game.vr.grips[hand]) ??
             this.game.interaction.aim(source));
     if (!item) return;
-    if (hand === 2 && item.kind === 'phone' && this.game.run.phase === 'morning') {
+    if (hand === 2 && item.kind === 'phone') {
       this.takePhone(hand);
       return;
     }
@@ -107,6 +110,10 @@ export class PlayerActions {
     if (!this.game.running || this.game.vr.active || this.game.run.phase === 'blackout')
       return;
     const held = this.game.grabs.held[2];
+    if (held?.kind === 'phone') {
+      this.game.phone.advance(this.game.run.phase === 'morning');
+      return;
+    }
     const target = this.game.interaction.aim(this.game.player.camera);
     if (held?.kind === 'fuelCan') {
       if (!held.capOpen) this.game.generator.removeCap();
@@ -132,8 +139,14 @@ export class PlayerActions {
     this.game.grabs.release(hand);
     if (item.kind === 'flashlight' && this.game.run.flashlightTaken) {
       this.game.player.camera.attach(item.object);
-      item.object.position.set(0.22, -0.22, -0.23);
-      item.object.quaternion.identity();
+      item.object.position.set(-0.14, 0, -0.48);
+      const beamDirection = new THREE.Vector3(0, 0, -4)
+        .sub(item.object.position)
+        .normalize();
+      item.object.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 0, -1),
+        beamDirection,
+      );
       item.object.userData.mounted = true;
     }
   }
@@ -205,6 +218,15 @@ export class PlayerActions {
         ? 'Spust / A / X — od początku'
         : 'Esc — menu / od początku';
     if (this.game.vr.active) {
+      if (
+        this.game.vr.aims.some(
+          (aim, hand) =>
+            !this.game.grabs.held[hand] && aim.visible && this.game.phone.aimsAt(aim),
+        )
+      )
+        return this.game.phone.viewingCameras
+          ? 'Telefon · spust — następny widok'
+          : 'Telefon · spust — otwórz kamery';
       const item =
         this.game.interaction.near(this.game.vr.grips[1]) ??
         this.game.interaction.near(this.game.vr.grips[0]) ??
@@ -217,7 +239,10 @@ export class PlayerActions {
         : '';
     }
     const held = this.game.grabs.held[2];
-    if (held?.kind === 'phone') return 'TELEFON · T / Q / PPM — schowaj';
+    if (held?.kind === 'phone')
+      return this.game.phone.viewingCameras
+        ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
+        : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
     if (held?.kind === 'fuelCan')
       return held.capOpen
         ? 'KANISTER · celuj we wlew i trzymaj LPM · PPM — odłóż'

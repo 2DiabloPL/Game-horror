@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { WorldLabel } from '../ui/WorldLabel';
 import type { SchoolWorld } from '../world/SchoolWorld';
+import { surveillanceLayer } from './PlayerAvatar';
 
+const feedInterval = 1 / 20;
 const feeds = [
   { name: 'GŁÓWNE WEJŚCIE', position: [30.2, 5.85, 8.6], target: [28.8, 4.25, 6.7] },
   { name: 'KORYTARZ', position: [29.5, 6.15, 30.5], target: [29, 4.3, 17] },
@@ -10,12 +12,17 @@ const feeds = [
 
 export class SchoolMonitoring {
   private readonly monitor = new THREE.Group();
-  private readonly target = new THREE.WebGLRenderTarget(384, 216);
+  private readonly streams = feeds.map(() => ({
+    target: new THREE.WebGLRenderTarget(384, 216),
+    nextFrame: 0,
+  }));
+  readonly channels: readonly string[] = feeds.map((feed) => feed.name);
   private readonly camera = new THREE.PerspectiveCamera(72, 16 / 9, 0.08, 60);
+  private readonly display: THREE.MeshBasicMaterial;
   private readonly title: WorldLabel;
   private readonly nightVision = new THREE.AmbientLight('#a9d8b8', 1.15);
+  private readonly seatedBody: THREE.Object3D;
   private readonly position = new THREE.Vector3();
-  private nextFrame = 0;
   private selected = 0;
   frames = 0;
 
@@ -24,6 +31,7 @@ export class SchoolMonitoring {
     private scene: THREE.Scene,
     private renderer: THREE.WebGLRenderer,
   ) {
+    this.seatedBody = world.ref('SeatedBody');
     const screen = world.scene.root.getObjectByName('School Assets / Ekran terminala')!;
     const bounds = new THREE.Box3().setFromObject(screen);
     const center = bounds.getCenter(new THREE.Vector3());
@@ -32,14 +40,12 @@ export class SchoolMonitoring {
     screen.add(this.monitor);
     const width = bounds.max.x - bounds.min.x - 0.012;
     const height = (width * 9) / 16;
-    const video = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, height),
-      new THREE.MeshBasicMaterial({
-        map: this.target.texture,
-        fog: false,
-        toneMapped: false,
-      }),
-    );
+    this.display = new THREE.MeshBasicMaterial({
+      map: this.texture(0),
+      fog: false,
+      toneMapped: false,
+    });
+    const video = new THREE.Mesh(new THREE.PlaneGeometry(width, height), this.display);
     const titleStrip = new THREE.Mesh(
       new THREE.PlaneGeometry(width, 0.058),
       new THREE.MeshBasicMaterial({ color: '#101b15', fog: false }),
@@ -56,8 +62,8 @@ export class SchoolMonitoring {
     world.addItem('monitor', this.monitor, video);
 
     // Oświetlenie nocne jest widoczne wyłącznie w podglądzie monitoringu.
-    this.camera.layers.enable(1);
-    this.nightVision.layers.set(1);
+    this.camera.layers.enable(surveillanceLayer);
+    this.nightVision.layers.set(surveillanceLayer);
     scene.add(this.nightVision);
     const housing = new THREE.BoxGeometry(0.16, 0.12, 0.26);
     const housingMaterial = new THREE.MeshStandardMaterial({
@@ -84,6 +90,10 @@ export class SchoolMonitoring {
     return feeds[this.selected].name;
   }
 
+  texture(index: number): THREE.Texture {
+    return this.streams[index].target.texture;
+  }
+
   cycle(): void {
     this.select((this.selected + 1) % feeds.length);
   }
@@ -91,10 +101,8 @@ export class SchoolMonitoring {
   private select(index: number): void {
     this.selected = index;
     const feed = feeds[index];
-    this.camera.position.fromArray(feed.position);
-    this.camera.lookAt(new THREE.Vector3().fromArray(feed.target));
+    this.display.map = this.texture(index);
     this.title.update(`●  KAM 0${index + 1}  /  ${feed.name}`);
-    this.nextFrame = 0;
   }
 
   update(
@@ -102,33 +110,48 @@ export class SchoolMonitoring {
     viewer: THREE.Vector3,
     head: THREE.Camera,
     night: boolean,
+    phoneChannel: number | null,
+    phone: THREE.Object3D,
   ): void {
     this.monitor.getWorldPosition(this.position);
-    if (elapsed < this.nextFrame || viewer.distanceToSquared(this.position) > 16) return;
-    this.nextFrame = elapsed + 0.125;
+    const requested = new Set<number>();
+    if (viewer.distanceToSquared(this.position) <= 16) requested.add(this.selected);
+    if (phoneChannel !== null) requested.add(phoneChannel);
+    const due = [...requested].filter(
+      (index) => elapsed >= this.streams[index].nextFrame,
+    );
+    if (!due.length) return;
     const renderer = this.renderer;
     const previousTarget = renderer.getRenderTarget();
     const xrEnabled = renderer.xr.enabled;
     this.nightVision.visible = night;
-    this.monitor.visible = false;
-    // Pomiń HUD i przedmioty przypięte do kamery gracza.
-    const headVisible = head.visible;
-    head.visible = false;
+    // Pomiń HUD, ekrany i model ciała używany w widoku pierwszoosobowym.
+    const hidden = [this.monitor, phone, head, this.seatedBody].filter(
+      (object) => object.visible,
+    );
+    for (const object of hidden) object.visible = false;
     try {
       renderer.xr.enabled = false;
-      renderer.setRenderTarget(this.target);
-      renderer.render(this.scene, this.camera);
-      this.frames++;
+      for (const index of due) {
+        const stream = this.streams[index];
+        const feed = feeds[index];
+        this.camera.position.fromArray(feed.position);
+        this.camera.lookAt(new THREE.Vector3().fromArray(feed.target));
+        renderer.setRenderTarget(stream.target);
+        renderer.render(this.scene, this.camera);
+        stream.nextFrame = elapsed + feedInterval;
+        this.frames++;
+      }
     } finally {
       renderer.setRenderTarget(previousTarget);
       renderer.xr.enabled = xrEnabled;
-      head.visible = headVisible;
-      this.monitor.visible = true;
+      for (const object of hidden) object.visible = true;
     }
   }
 
   reset(): void {
     this.frames = 0;
+    for (const stream of this.streams) stream.nextFrame = 0;
     this.select(0);
   }
 }

@@ -36,6 +36,7 @@ export class SchoolLights {
       .filter(Boolean);
     world.ref('Torch').visible = false;
     const flashlight = world.item('flashlight').object;
+    this.torch.position.set(0, 0, -0.18);
     const target = new THREE.Object3D();
     target.position.set(0, 0, -15);
     flashlight.add(this.torch, target);
