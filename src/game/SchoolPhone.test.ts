@@ -31,7 +31,11 @@ test('drawing after world reset never restores the old floating phone label', ()
       Indicator: '0',
       Line: '0',
     });
-    const phone = new SchoolPhone(item, new THREE.PerspectiveCamera());
+    const textures = Array.from({ length: 3 }, () => new THREE.Texture());
+    const phone = new SchoolPhone(item, new THREE.PerspectiveCamera(), {
+      channels: ['Wejście', 'Korytarz', 'Piwnica'],
+      texture: (index) => textures[index],
+    });
     legacyLabel.visible = true; // SchoolWorld restores original scene visibility.
     phone.reset();
     item.holder = 2;
