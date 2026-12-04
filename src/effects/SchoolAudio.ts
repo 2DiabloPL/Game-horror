@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
+import type { RadioCue } from '../game/RadioGuidance';
 import { generatorGain } from './GeneratorSound';
 
 export class SchoolAudio {
   private listener = new THREE.AudioListener();
+  private radio = new THREE.Audio(this.listener).setVolume(0.72);
+  private radioRequest = 0;
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private sources = new Set<THREE.PositionalAudio>();
   private loops = new Map<string, THREE.PositionalAudio>();
@@ -28,6 +31,26 @@ export class SchoolAudio {
   async unlock(): Promise<void> {
     await this.listener.context.resume();
     this.unlocked = true;
+  }
+
+  get radioSpeaking(): boolean {
+    return this.radio.isPlaying;
+  }
+
+  async playRadio(cue: RadioCue): Promise<void> {
+    const request = ++this.radioRequest;
+    if (this.radio.isPlaying) this.radio.stop();
+    const file = 'audio/radio/' + cue + '.wav';
+    if (!this.buffers.has(file))
+      this.buffers.set(file, new THREE.AudioLoader().loadAsync('/assets/' + file));
+    try {
+      const buffer = await this.buffers.get(file)!;
+      if (request === this.radioRequest && this.unlocked)
+        this.radio.setBuffer(buffer).play();
+    } catch (error) {
+      this.buffers.delete(file);
+      console.warn('Nie udało się odtworzyć komunikatu radiowego', cue, error);
+    }
   }
 
   async play(
@@ -156,6 +179,8 @@ export class SchoolAudio {
 
   reset(): void {
     this.generation++;
+    this.radioRequest++;
+    if (this.radio.isPlaying) this.radio.stop();
     for (const source of this.sources) {
       if (source.isPlaying) source.stop();
       source.removeFromParent();

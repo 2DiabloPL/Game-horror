@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SchoolItem, type ItemKind } from '../interactions/SchoolItem';
+import { SchoolItem, itemKinds, type ItemKind } from '../interactions/SchoolItem';
 import type { LoadedScene } from './SceneLoader';
 
 /** Wygodne odwołania do oryginalnych obiektów, bez szukania ich po nazwie co klatkę. */
@@ -72,6 +72,29 @@ export class SchoolWorld {
       (item) => item.kind === kind && item.index === index && item.socket === socket,
     );
     if (!item) throw new Error(`Brak przedmiotu: ${kind}/${index}/${socket}`);
+    return item;
+  }
+
+  addItem(kind: ItemKind, object: THREE.Group, hitbox: THREE.Mesh): SchoolItem {
+    object.name = kind;
+    if (!object.parent) this.scene.root.add(object);
+    object.add(hitbox);
+    hitbox.userData.colliderOwner = object;
+    this.solids.push(hitbox);
+    const item = new SchoolItem(object, {
+      id: kind,
+      Kind: itemKinds.indexOf(kind),
+      Index: 0,
+      Socket: 0,
+      Prompt: '',
+      HomePosition: { x: 0, y: 0, z: 0 },
+      Anchor: { x: 0, y: 0, z: 0 },
+      Spout: '0',
+      Indicator: '0',
+      Line: '0',
+    });
+    this.items.push(item);
+    this.rebase(object);
     return item;
   }
 

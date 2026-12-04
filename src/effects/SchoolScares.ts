@@ -32,7 +32,7 @@ export class SchoolScares {
     );
     if (this.game.world.zoneContains('ExitZone', feet) && this.game.run.discoverExit())
       this.game.notify(
-        'Rygiel magnetyczny trzyma. Agregat jest w piwnicy. Zej?cie znajduje si? obok sali 204.',
+        'Rygiel magnetyczny trzyma. Agregat jest w piwnicy. Zejście znajduje się obok sali 204.',
       );
     if (
       this.game.run.phase !== 'morning' &&

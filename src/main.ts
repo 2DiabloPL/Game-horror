@@ -30,6 +30,7 @@ async function start(): Promise<void> {
     previous = now;
     game.update(dt);
     editor?.update(dt);
+    if (!editor?.active) game.renderMonitoring();
     renderer.render(scene, editor?.active ? editor.camera : game.player.camera);
     frames++;
   });
@@ -49,6 +50,10 @@ async function start(): Promise<void> {
       pulls: game.run.readyPulls,
       phoneRead: game.run.phoneRead,
       phoneVisible: world.item('phone').object.visible,
+      radioCue: game.radio.cue,
+      radioSpeaking: game.audio.radioSpeaking,
+      cameraChannel: game.monitoring.channel,
+      cameraFrames: game.monitoring.frames,
       audioLoops: game.audio.activeLoops,
       audioState: game.audio.state,
       generatorVolume: game.audio.generatorVolume,

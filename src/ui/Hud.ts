@@ -3,6 +3,7 @@ import { WorldLabel } from './WorldLabel';
 import type { SchoolRun } from '../game/SchoolRun';
 
 export class Hud {
+  private objectiveLabel = document.getElementById('objective-label')!;
   private objective = document.getElementById('objective')!;
   private progress = document.getElementById('progress')!;
   private hint = document.getElementById('hint')!;
@@ -49,8 +50,12 @@ export class Hud {
     this.vrPanel.visible = xr;
   }
 
-  update(run: SchoolRun, prompt: string, note: string): void {
-    this.objective.textContent = run.objective;
+  update(run: SchoolRun, prompt: string, note: string, radio: string): void {
+    this.objectiveLabel.textContent = radio
+      ? 'Krótkofalówka · R — powtórz'
+      : 'Dzwonek na przerwę / Cel';
+    const objective = radio || run.objective;
+    this.objective.textContent = objective;
     this.progress.textContent =
       run.phase === 'generator'
         ? `Paliwo ${Math.round(run.fuel * 100)}% · Przewody ${run.wireCount}/4 · Kabel ${run.feedCount}/2`
@@ -58,13 +63,16 @@ export class Hud {
           ? `Terminal ${run.hackStreak}/3`
           : run.phase === 'morning'
             ? 'Sala 204 · parter'
-            : '';
+            : run.phase === 'night' && !radio
+              ? 'Krótkofalówka leży obok latarki w sali 204.'
+              : '';
     this.hint.textContent = prompt;
     this.hint.classList.toggle('hidden', !prompt);
     this.message.textContent = note;
     this.message.classList.toggle('hidden', !note);
     this.vrLabel.update(
-      this.wrap(run.objective, 48) +
+      (radio ? 'KRÓTKOFALÓWKA\n' : '') +
+        this.wrap(objective, 48) +
         '\n' +
         (this.progress.textContent ?? '') +
         '\n' +
