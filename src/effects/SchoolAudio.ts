@@ -62,9 +62,7 @@ export class SchoolAudio {
         ? 'audio/hallway.wav'
         : name === 'classroom'
           ? 'audio/school-room.wav'
-          : name === 'carEngine'
-            ? 'audio/engine.wav'
-            : this.world.scene.data.audio[name];
+          : this.world.scene.data.audio[name];
     if (!file) return;
     const generation = this.generation;
     const request = ++this.nextRequest;
@@ -142,39 +140,6 @@ export class SchoolAudio {
 
   volume(name: string, volume: number): void {
     this.loops.get(name)?.setVolume(volume);
-  }
-
-  /** Pozycja pętli, która jedzie razem z samochodem. */
-  moveLoop(name: string, position: THREE.Vector3): void {
-    this.loops.get(name)?.position.copy(position);
-  }
-
-  /** Syntetyczny pisk opon do finałowego odjazdu. */
-  screech(): void {
-    if (!this.unlocked) return;
-    const context = this.listener.context;
-    const duration = 1.1;
-    const buffer = context.createBuffer(
-      1,
-      Math.floor(context.sampleRate * duration),
-      context.sampleRate,
-    );
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      const t = i / context.sampleRate;
-      const envelope = Math.max(0, 1 - t / duration);
-      const wobble = 0.65 + Math.sin(t * 90) * 0.35;
-      data[i] = (Math.random() * 2 - 1) * envelope * wobble * 0.5;
-    }
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    const filter = context.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 1400;
-    const gain = context.createGain();
-    gain.gain.value = 0.45;
-    source.connect(filter).connect(gain).connect(context.destination);
-    source.start();
   }
 
   get activeLoops(): string[] {

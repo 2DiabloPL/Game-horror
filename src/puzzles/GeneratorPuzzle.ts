@@ -82,22 +82,64 @@ export class GeneratorPuzzle {
     return true;
   }
 
+  pour(dt: number, using: boolean, target: SchoolItem | null, xr: boolean): void {
+    const can = this.world.item('fuelCan');
+    if (can.holder === null || !can.capOpen) {
+      this.audio.stop('pour');
+      this.particles.stopPour();
+      return;
+    }
+    const spout = this.world.get(can.data.Spout);
+    const inlet = this.world.ref('FuelInlet').getWorldPosition(new THREE.Vector3());
+    if (!xr && using && target?.kind === 'fuelInlet') {
+      can.object.quaternion.setFromEuler(
+        new THREE.Euler(0, 0, THREE.MathUtils.degToRad(85)),
+      );
+      can.object.updateMatrixWorld(true);
+      const offset = inlet.clone().sub(spout.getWorldPosition(new THREE.Vector3()));
+      can.object.position.add(offset);
+      can.object.updateMatrixWorld(true);
+    }
+    const distance = spout.getWorldPosition(new THREE.Vector3()).distanceTo(inlet);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(
+      can.object.getWorldQuaternion(new THREE.Quaternion()),
+    );
+    const angle = THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0)));
+    const pouring =
+      (xr || (using && target?.kind === 'fuelInlet')) &&
+      this.getRun().pour(dt, distance, angle, can.capOpen);
+    if (pouring) {
+      void this.audio.play('pour', inlet, 0.3, true);
+      this.particles.setPour(
+        spout.getWorldPosition(new THREE.Vector3()),
+        inlet.clone().add(new THREE.Vector3(0, -0.03, 0)),
+      );
+    } else {
+      this.audio.stop('pour');
+      this.particles.stopPour();
+    }
+  }
+
   pull(speed: number, distance: number, hand: number, elapsed: number): void {
     if (elapsed - this.lastPull < 0.45) return;
     const result = this.getRun().pull(speed, distance);
     if (result === 'ignored') return;
     this.lastPull = elapsed;
     if (result === 'not-ready') {
-      this.notify('Brakuje przewodów lub kabli siłowych.');
+      this.notify('Brakuje paliwa, przewodów lub kabla siłowego.');
       void this.audio.play(
         'cough',
         this.world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()),
         0.4,
       );
     }
+    if (result === 'cough') {
+      this.notify('Silnik kaszle. Pociągnij jeszcze raz.');
+      void this.audio.play('cough', this.world.item('starter').position, 0.8);
+    }
     if (result === 'started') {
       this.grabs.release(hand);
-      this.notify('Agregat działa. Idź na portiernię i naciśnij przycisk otwarcia drzwi.');
+      this.notify('Agregat działa. Wróć do dyżurki na parterze i odblokuj terminal.');
       void this.audio.play(
         'engine',
         this.world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()),
@@ -110,6 +152,7 @@ export class GeneratorPuzzle {
   update(elapsed: number, dt: number): void {
     this.particles.update(dt);
     const run = this.getRun();
+    this.world.ref('FuelNeedle').scale.y = 0.03 + run.fuel * 0.25;
     if (run.powered)
       this.world
         .ref('GeneratorBody')
@@ -121,13 +164,13 @@ export class GeneratorPuzzle {
             0,
           ),
         );
-    const status = `PRZEWODY ${run.wireCount}/4 · KABLE ${run.feedCount}/2`;
+    const status = `Paliwo ${Math.round(run.fuel * 100)}%\nPrzewody ${run.wireCount}/4 · Kabel siłowy ${run.feedCount}/2`;
     this.world.scene.labels
       .get(String(this.world.ref('FuseText').userData.sourceId))
       ?.update(status);
     this.world.scene.labels
       .get(String(this.world.ref('FuelText').userData.sourceId))
-      ?.update(run.ready ? 'GOTOWY DO STARTU' : 'BRAK POŁĄCZEŃ');
+      ?.update(`PALIWO ${Math.round(run.fuel * 100)}%`);
     for (const [item, mesh] of this.cables) {
       const end = item.position;
       const previous = this.cableEnds.get(item);

@@ -50,10 +50,6 @@ export class SchoolPhone {
     item.object.visible = false;
   }
 
-  /**
-   * Dzienniczek elektroniczny: dwie matmy na pierwszej i drugiej godzinie
-   * (08:00 i 08:55), potem reszta poniedziałku.
-   */
   private drawSchedule(): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
     canvas.width = 560;
@@ -62,45 +58,33 @@ export class SchoolPhone {
     ctx.fillStyle = '#e8ecde';
     ctx.fillRect(0, 0, 560, 1090);
     ctx.fillStyle = '#101b19';
-    ctx.fillRect(0, 0, 560, 292);
+    ctx.fillRect(0, 0, 560, 270);
     ctx.fillStyle = '#c8db95';
     ctx.font = '24px Segoe UI, sans-serif';
-    ctx.fillText('DZIENNIK ELEKTRONICZNY', 36, 52);
+    ctx.fillText('DZIENNIK UCZNIA', 36, 55);
     ctx.fillStyle = '#e8ecde';
-    ctx.font = 'bold 44px Segoe UI, sans-serif';
-    ctx.fillText('IX LO w Gdańsku', 36, 118);
-    ctx.font = '28px Segoe UI, sans-serif';
-    ctx.fillText('Poniedziałek, 3 grudnia', 36, 172);
+    ctx.font = 'bold 46px Segoe UI, sans-serif';
+    ctx.fillText('Plan lekcji', 36, 125);
+    ctx.font = '30px Segoe UI, sans-serif';
+    ctx.fillText('Poniedziałek', 36, 185);
     ctx.fillStyle = '#b7c3ba';
-    ctx.font = '23px Segoe UI, sans-serif';
-    ctx.fillText('Plan lekcji · sala 204', 36, 216);
-    ctx.fillStyle = '#c8db95';
-    ctx.font = 'bold 24px Segoe UI, sans-serif';
-    ctx.fillText('Dwie matmy na start…', 36, 262);
-
-    const lessons: [string, string, string][] = [
-      ['08:00', 'Matematyka', 'sala 204'],
-      ['08:55', 'Matematyka', 'sala 204'],
-      ['09:50', 'Fizyka', 'sala 12'],
-      ['10:45', 'Chemia', 'sala 7'],
-      ['11:40', 'Polski', 'sala 4'],
-    ];
-    for (let i = 0; i < lessons.length; i++) {
-      const [hour, subject, room] = lessons[i];
-      const y = 318 + i * 130;
-      ctx.fillStyle = i < 2 ? '#c8db95' : '#dce2d2';
-      ctx.fillRect(24, y, 512, 112);
+    ctx.font = '24px Segoe UI, sans-serif';
+    ctx.fillText('5 lekcji · sala 204', 36, 230);
+    for (let i = 0; i < 5; i++) {
+      const y = 300 + i * 126;
+      ctx.fillStyle = i === 0 ? '#c8db95' : '#dce2d2';
+      ctx.fillRect(24, y, 512, 108);
       ctx.fillStyle = '#101b19';
-      ctx.font = 'bold 28px Segoe UI, sans-serif';
-      ctx.fillText(hour, 40, y + 42);
-      ctx.font = 'bold 32px Segoe UI, sans-serif';
-      ctx.fillText(subject, 40, y + 82);
-      ctx.font = '23px Segoe UI, sans-serif';
-      ctx.fillText(room, 390, y + 82);
+      ctx.font = 'bold 36px Segoe UI, sans-serif';
+      ctx.fillText(String(i + 1).padStart(2, '0'), 42, y + 65);
+      ctx.font = 'bold 30px Segoe UI, sans-serif';
+      ctx.fillText('Matematyka', 114, y + 46);
+      ctx.font = '24px Segoe UI, sans-serif';
+      ctx.fillText('Sala 204 · parter', 114, y + 82);
     }
     ctx.fillStyle = '#101b19';
-    ctx.font = '24px Segoe UI, sans-serif';
-    ctx.fillText('Nie zasypiaj na pierwszej…', 36, 1010);
+    ctx.font = '26px Segoe UI, sans-serif';
+    ctx.fillText('Wejdź do sali i zajmij miejsce.', 36, 1000);
     ctx.fillRect(210, 1054, 140, 5);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;

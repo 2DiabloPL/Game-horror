@@ -43,15 +43,12 @@ async function start(): Promise<void> {
     get: () => ({
       frames,
       phase: game.run.phase,
-      objective: game.run.objective,
+      fuel: game.run.fuel,
       wires: game.run.wireCount,
       feeds: game.run.feedCount,
-      ready: game.run.ready,
+      pulls: game.run.readyPulls,
       phoneRead: game.run.phoneRead,
       phoneVisible: world.item('phone').object.visible,
-      radioTaken: game.run.radioTaken,
-      wd09Taken: game.run.wd09Taken,
-      hatchSprayed: game.run.hatchSprayed,
       audioLoops: game.audio.activeLoops,
       audioState: game.audio.state,
       generatorVolume: game.audio.generatorVolume,
@@ -64,6 +61,10 @@ async function start(): Promise<void> {
         .setFromObject(world.ref('GeneratorBody'))
         .getSize(new THREE.Vector3())
         .toArray(),
+      flashlight: game.run.flashlightTaken,
+      hackStreak: game.run.hackStreak,
+      hackCenter: game.run.hackCenter,
+      markerAngle: game.terminal.markerAngle,
       powered: game.run.powered,
       doorOpen: game.run.doorOpen,
       seated: game.player.seated,
@@ -78,8 +79,6 @@ async function start(): Promise<void> {
         .toArray(),
       held: game.grabs.held.map((item) => item?.id ?? null),
       people: game.population.visible,
-      carVisible: game.car.object.visible,
-      monsterVisible: game.monster.visible,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       items: world.items.map((item) => ({
@@ -95,9 +94,9 @@ async function start(): Promise<void> {
       referencePoints: [
         'SeatAnchor',
         'StandAnchor',
+        'FuelInlet',
         'TerminalButton',
         'ExitHinge',
-        'StairHinge',
       ].map((name) => ({
         name,
         position: world.ref(name).getWorldPosition(new THREE.Vector3()).toArray(),

@@ -1,27 +1,15 @@
 /** Reguły gry. Ten plik nie zna grafiki, kontrolerów ani dźwięku. */
 export type SchoolPhase =
-  | 'drive'
-  | 'walk'
-  | 'morning'
-  | 'blackout'
-  | 'night'
-  | 'exit'
-  | 'wd09'
-  | 'chase'
-  | 'hatch'
-  | 'generator'
-  | 'portiernia'
-  | 'escape'
-  | 'complete';
-export type StarterResult = 'ignored' | 'not-ready' | 'started';
+  'morning' | 'blackout' | 'night' | 'generator' | 'terminal' | 'escape' | 'complete';
+export type StarterResult = 'ignored' | 'not-ready' | 'cough' | 'started';
 
 export class SchoolRun {
-  phase: SchoolPhase = 'drive';
+  phase: SchoolPhase = 'morning';
   phoneRead = false;
-  radioTaken = false;
-  wd09Taken = false;
-  hatchSprayed = false;
   flashlightTaken = false;
+  fuel = 0;
+  readyPulls = 0;
+  hackStreak = 0;
   doorOpen = false;
   private wires = new Set<number>();
   private feeds = new Set<number>();
@@ -33,64 +21,46 @@ export class SchoolRun {
     return this.feeds.size;
   }
   get ready() {
-    return this.wireCount === 4 && this.feedCount === 2;
+    return this.fuel >= 0.9999 && this.wireCount === 4 && this.feedCount === 2;
   }
-  /** Prąd w budynku pojawia się dopiero po starcie agregatu. */
   get powered() {
-    return this.phase === 'portiernia' || this.phase === 'escape' || this.phase === 'complete';
+    return ['terminal', 'escape', 'complete'].includes(this.phase);
+  }
+  get hackCenter() {
+    return [70, 215, 325][this.hackStreak] ?? 325;
   }
 
   get objective(): string {
     switch (this.phase) {
-      case 'drive':
-        return 'Poniedziałek, 07:41. Jedziesz do IX LO w Gdańsku.';
-      case 'walk':
-        return 'Wyjdź z auta i wejdź do szkoły przez drzwi na prąd.';
       case 'morning':
         return this.phoneRead
-          ? 'Dwie matmy na start. Idź do sali 204 i usiądź w swojej ławce.'
-          : 'Sprawdź dzienniczek w telefonie (T).';
+          ? 'Znajdź salę 204 na parterze. Usiądź przy oznaczonej ławce.'
+          : 'Sprawdź plan lekcji w telefonie.';
       case 'blackout':
-        return '…';
+        return 'Kreda. Zegar. Piąta lekcja…';
       case 'night':
-        return 'Ciemno. Ktoś mówi przez krótkofalówkę. Podnieś ją z podłogi.';
-      case 'exit':
-        return 'Idź do głównego wyjścia. Sprawdź, czy drzwi się otwierają.';
-      case 'wd09':
-        return 'Wróć do sali 204 i weź WD-09 ze skrzynki.';
-      case 'chase':
-        return 'Coś idzie korytarzem. Uciekaj do włazu w piwnicy!';
-      case 'hatch':
-        return 'Spryskaj zardzewiały mechanizm włazu WD-09.';
+        return this.flashlightTaken
+          ? 'Sprawdź główne wyjście na parterze.'
+          : 'Weź latarkę z ławki obok.';
       case 'generator':
+        if (this.fuel < 0.9999)
+          return 'Zdejmij korek i wlej paliwo do agregatu w pomieszczeniu technicznym.';
         if (this.wireCount < 4)
-          return 'W piwnicy: połącz przewody L1, N, PE i L2 z pasującymi zaciskami.';
+          return 'Połącz przewody L1, N, PE i L2 z pasującymi zaciskami.';
         if (this.feedCount < 2)
-          return 'Podłącz kabel siłowy: A do agregatu, B do rozdzielni.';
-        return 'Przeciągnij wajchę agregatu.';
-      case 'portiernia':
-        return 'Prąd wrócił. Idź na portiernię i naciśnij przycisk otwierający drzwi.';
+          return 'Podepnij kabel siłowy: A do agregatu, B do rozdzielni.';
+        return this.readyPulls === 0
+          ? 'Uruchom agregat: pociągnij szarpak dwa razy.'
+          : 'Jeszcze raz pociągnij szarpak.';
+      case 'terminal':
+        return 'Wróć do dyżurki na parterze i odblokuj terminal.';
       case 'escape':
         return this.doorOpen
-          ? 'Drzwi otwarte. Uciekaj do samochodu przed szkołą!'
-          : 'Otwórz główne drzwi przyciskiem na portierni.';
+          ? 'Wyjdź na zewnątrz przez główne drzwi.'
+          : 'Otwórz główne drzwi. Rygiel jest odblokowany.';
       case 'complete':
-        return 'Udało się. Wyjeżdżasz z Gdańska.';
+        return 'Jesteś na zewnątrz. Ucieczka udana.';
     }
-  }
-
-  /** Koniec jazdy samochodem — gracz wysiada przed szkołą. */
-  arrive(): boolean {
-    if (this.phase !== 'drive') return false;
-    this.phase = 'walk';
-    return true;
-  }
-
-  /** Przejście przez elektryczne drzwi do środka. */
-  enterSchool(): boolean {
-    if (this.phase !== 'walk') return false;
-    this.phase = 'morning';
-    return true;
   }
 
   readPhone(): boolean {
@@ -108,46 +78,27 @@ export class SchoolRun {
   wake(): boolean {
     if (this.phase !== 'blackout') return false;
     this.phase = 'night';
-    // W ciemności telefon zastępuje latarkę.
+    return true;
+  }
+
+  takeFlashlight(): boolean {
+    if (this.phase !== 'night') return false;
     this.flashlightTaken = true;
     return true;
   }
 
-  takeRadio(): boolean {
-    if (this.phase !== 'night') return false;
-    this.phase = 'exit';
-    this.radioTaken = true;
-    return true;
-  }
-
   discoverExit(): boolean {
-    if (this.phase !== 'exit' || !this.radioTaken) return false;
-    this.phase = 'wd09';
-    return true;
-  }
-
-  takeWd09(): boolean {
-    if (this.phase !== 'wd09') return false;
-    this.phase = 'chase';
-    this.wd09Taken = true;
-    return true;
-  }
-
-  hideFromChase(): boolean {
-    if (this.phase !== 'chase') return false;
-    this.phase = 'hatch';
-    return true;
-  }
-
-  sprayHatch(): boolean {
-    if (this.phase !== 'hatch' || !this.wd09Taken || this.hatchSprayed) return false;
-    this.hatchSprayed = true;
-    return true;
-  }
-
-  openHatch(): boolean {
-    if (this.phase !== 'hatch' || !this.hatchSprayed) return false;
+    if (this.phase !== 'night' || !this.flashlightTaken) return false;
     this.phase = 'generator';
+    return true;
+  }
+
+  pour(seconds: number, distance: number, angle: number, capOpen: boolean): boolean {
+    if (this.phase !== 'generator' || !capOpen || this.fuel >= 1) return false;
+    if (![seconds, distance, angle].every(Number.isFinite)) return false;
+    if (seconds <= 0 || distance < 0 || distance > 0.15 || angle <= 60) return false;
+    this.fuel = Math.min(1, this.fuel + seconds / 3.5);
+    if (this.fuel > 0.99999) this.fuel = 1;
     return true;
   }
 
@@ -172,14 +123,28 @@ export class SchoolRun {
       return 'ignored';
     if (speed < 1.8 || distance < 0.35) return 'ignored';
     if (!this.ready) return 'not-ready';
-    this.phase = 'portiernia';
+    this.readyPulls++;
+    if (this.readyPulls === 1) return 'cough';
+    this.phase = 'terminal';
     return 'started';
   }
 
-  /** Przycisk w portierni otwiera główne drzwi. */
-  pressButton(): boolean {
-    if (this.phase !== 'portiernia' || this.doorOpen) return false;
-    this.phase = 'escape';
+  hack(angle: number): boolean {
+    if (this.phase !== 'terminal') return false;
+    const difference = Number.isFinite(angle)
+      ? ((((angle - this.hackCenter + 540) % 360) + 360) % 360) - 180
+      : 180;
+    if (Math.abs(difference) > 22.5) {
+      this.hackStreak = 0;
+      return false;
+    }
+    this.hackStreak++;
+    if (this.hackStreak === 3) this.phase = 'escape';
+    return true;
+  }
+
+  openDoor(): boolean {
+    if (this.phase !== 'escape' || this.doorOpen) return false;
     this.doorOpen = true;
     return true;
   }

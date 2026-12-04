@@ -33,7 +33,6 @@ export class PlayerActions {
       0.15,
     );
   }
-
   private canGrab(item: SchoolItem): boolean {
     if (
       item.socket ||
@@ -44,9 +43,10 @@ export class PlayerActions {
     )
       return false;
     if (item.kind === 'phone') return this.game.run.phase === 'morning';
+    if (item.kind === 'flashlight') return this.game.run.phase !== 'morning';
     return (
       this.game.run.phase === 'generator' &&
-      ['wire', 'feed', 'starter'].includes(item.kind)
+      ['fuelCan', 'wire', 'feed', 'starter'].includes(item.kind)
     );
   }
 
@@ -58,8 +58,6 @@ export class PlayerActions {
       this.game.grabs.held[hand]
     )
       return;
-    // Fabuła ma pierwszeństwo: krótkofalówka, WD-09 i zardzewiały właz.
-    if (hand === 2 && this.game.story.tryInteract()) return;
     const source = hand === 2 ? this.game.player.camera : this.game.vr.aims[hand];
     const item =
       hand === 2 && this.game.run.phase === 'morning' && !this.game.run.phoneRead
@@ -81,11 +79,15 @@ export class PlayerActions {
           this.game.vr.grips[hand].getWorldPosition(new THREE.Vector3()),
         ) > 0.2
       ) {
-        this.game.notify('Podejdź i chwyć wajchę dłonią z bliska.');
+        this.game.notify('Podejdź i chwyć szarpak dłonią z bliska.');
         return;
       }
       if (!this.game.grabs.take(item, hand)) return;
       if (item.kind === 'phone') this.game.run.readPhone();
+      if (item.kind === 'flashlight') {
+        if (!this.game.run.flashlightTaken) this.game.run.takeFlashlight();
+        if (hand === 2) this.drop(hand);
+      }
       if (hand < 2) {
         this.grabOffsets[hand]
           .copy(this.game.vr.grips[hand].getWorldQuaternion(new THREE.Quaternion()))
@@ -106,6 +108,10 @@ export class PlayerActions {
       return;
     const held = this.game.grabs.held[2];
     const target = this.game.interaction.aim(this.game.player.camera);
+    if (held?.kind === 'fuelCan') {
+      if (!held.capOpen) this.game.generator.removeCap();
+      return;
+    }
     if (held?.kind === 'wire' || held?.kind === 'feed') {
       if (target) this.game.generator.connect(held, target);
       return;
@@ -115,9 +121,8 @@ export class PlayerActions {
       this.game.generator.pull(2, 0.4, 2, this.game.elapsed);
       return;
     }
-    if (this.game.story.tryInteract()) return;
     if (!held && target?.kind === 'terminal')
-      this.game.useItem(target);
+      this.game.terminal.submit(this.game.elapsed);
     else if (!held) this.interact(2);
   }
 
@@ -125,6 +130,12 @@ export class PlayerActions {
     const item = this.game.grabs?.held[hand];
     if (!item) return;
     this.game.grabs.release(hand);
+    if (item.kind === 'flashlight' && this.game.run.flashlightTaken) {
+      this.game.player.camera.attach(item.object);
+      item.object.position.set(0.22, -0.22, -0.23);
+      item.object.quaternion.identity();
+      item.object.userData.mounted = true;
+    }
   }
 
   update(dt: number): void {
@@ -174,10 +185,10 @@ export class PlayerActions {
       this.game.grabs.follow(hand, position, rotation);
       if (hand < 2 && (item.kind === 'wire' || item.kind === 'feed')) {
         const socket = this.game.world.items.find(
-          (candidate) =>
-            candidate.socket &&
-            candidate.kind === item.kind &&
-            candidate.position.distanceTo(item.position) < 0.05,
+          (socket) =>
+            socket.socket &&
+            socket.kind === item.kind &&
+            socket.position.distanceTo(item.position) < 0.05,
         );
         if (!socket) this.rejectedSockets[hand] = null;
         else if (this.rejectedSockets[hand] !== socket) {
@@ -193,28 +204,33 @@ export class PlayerActions {
       return this.game.vr.active
         ? 'Spust / A / X — od początku'
         : 'Esc — menu / od początku';
-    const story = this.game.story.prompt();
-    if (story) return story;
     if (this.game.vr.active) {
       const item =
         this.game.interaction.near(this.game.vr.grips[1]) ??
         this.game.interaction.aim(this.game.vr.aims[1]) ??
         this.game.interaction.aim(this.game.vr.aims[0]);
-      return item ? `${item.name} — spust: chwyć lub użyj` : '';
+      return item
+        ? item.socket
+          ? `Gniazdo ${item.name} — dopasuj oznaczenie`
+          : `${item.name} — spust: chwyć lub użyj`
+        : '';
     }
     const held = this.game.grabs.held[2];
     if (held?.kind === 'phone') return 'TELEFON · T / Q / PPM — schowaj';
-    if (held?.kind === 'starter') return 'WAJCHA · LPM — pociągnij · PPM — puść';
+    if (held?.kind === 'fuelCan')
+      return held.capOpen
+        ? 'KANISTER · celuj we wlew i trzymaj LPM · PPM — odłóż'
+        : 'KANISTER · LPM — zdejmij korek';
+    if (held?.kind === 'starter') return 'SZARPAK · LPM — pociągnij · PPM — puść';
     if (held) return `${held.name} · LPM — użyj / podłącz · PPM — odłóż`;
     if (this.game.run.phase === 'morning' && !this.game.run.phoneRead)
-      return 'T — wyjmij telefon i sprawdź dzienniczek';
+      return 'T — wyjmij telefon i sprawdź plan lekcji';
     if (this.game.run.phase === 'blackout') return '';
-    if (this.game.run.phase === 'generator' && !held)
-      return 'Chwyć przewód lub wajchę agregatu.';
-    if (this.game.run.phase === 'portiernia')
-      return 'Podejdź do terminalu w portierni i naciśnij przycisk.';
     const item = this.game.interaction.aim(this.game.player.camera);
-    if (!item) return '';
+    if (!item)
+      return this.game.player.seated && this.game.run.phase === 'night'
+        ? 'Weź latarkę z ławki obok. Ruch — wstań.'
+        : '';
     return item.socket ? `Gniazdo ${item.name}` : `${item.name} · E / LPM — interakcja`;
   }
 

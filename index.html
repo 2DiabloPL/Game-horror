@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Dzwonek na przerwę — IX LO w Gdańsku</title>
+    <title>Dzwonek na przerwę — Campus</title>
   </head>
   <body class="m-0 overflow-hidden bg-school font-sans text-paper">
     <canvas
       id="game"
       class="fixed inset-0 h-full w-full"
-      aria-label="IX LO w Gdańsku — gra pierwszoosobowa"
+      aria-label="Szkoła — gra pierwszoosobowa"
     ></canvas>
     <header
       id="hud"
@@ -28,7 +28,7 @@
         class="flex max-w-lg flex-col gap-4 rounded-xl border border-muted/50 bg-school p-6"
       >
         <p class="text-xs uppercase tracking-widest text-signal">
-          Echoes of Lesson Five / IX LO
+          Echoes of Lesson Five / Campus
         </p>
         <h1 class="text-3xl font-semibold">Dzwonek na przerwę</h1>
         <p id="loading" role="status" class="text-muted">Wczytywanie modeli szkoły…</p>
@@ -54,12 +54,12 @@
           </button>
         </div>
         <p class="text-sm">
-          WASD — ruch · Shift — bieg · Space — skok · mysz — rozglądanie · E — interakcja ·
-          LPM — użyj · PPM / Q — odłóż · T — telefon · F — latarka · Esc — menu.
+          WASD — ruch · Shift — bieg ×3 · mysz — rozglądanie · E — interakcja · LPM — użyj · PPM / Q — odłóż
+          · T — wyjmij / schowaj telefon · F — latarka · Esc — menu.
         </p>
         <p class="text-sm text-muted">
-          Poniedziałek, 07:41. Podjedź pod szkołę, sprawdź dzienniczek i wejdź do sali 204.
-          Potem zostaje już tylko ciemność, krótkofalówka i coś na końcu korytarza.
+          Bez blokady kursora: rozglądanie strzałkami lub środkowym przyciskiem myszy. W
+          VR: spust — chwyt/interakcja; lewy drążek — ruch, prawy — obrót; A/X — latarka.
         </p>
         <p class="text-xs text-muted">
           Budynek: lokalny School Assets.blend z folderu GRA. Wyposażenie: Poly Haven,
@@ -78,14 +78,6 @@
       +
     </div>
     <div
-      id="radio"
-      aria-live="polite"
-      class="pointer-events-none fixed bottom-28 left-1/2 w-[min(92vw,42rem)] -translate-x-1/2"
-    >
-      <span id="radio-tag">KRÓTKOFALÓWKA</span>
-      <p id="radio-text"></p>
-    </div>
-    <div
       class="pointer-events-none fixed bottom-5 left-5 right-5 flex flex-col items-center gap-3"
     >
       <p
@@ -97,31 +89,6 @@
         class="max-w-3xl rounded-lg bg-school/95 px-5 py-3 text-center text-sm"
       ></p>
     </div>
-    <div id="vision" aria-hidden="true"></div>
-    <section id="newspaper" hidden>
-      <article>
-        <p class="paper-kicker">DZIENNIK GDAŃSKI · WTOREK, 4 GRUDNIA 2026</p>
-        <h2>IX LO ZAMKNIĘTE PO TOKSYCZNYM WYBUCHU</h2>
-        <p class="paper-lead">
-          Gdańsk. Nieudany eksperyment na lekcji chemii doprowadził do wybuchu substancji
-          toksycznej w budynku IX Liceum Ogólnokształcącego. Dyrekcja podjęła decyzję o
-          natychmiastowym zamknięciu szkoły do odwołania.
-        </p>
-        <p>
-          Według wstępnych ustaleń podczas zajęć doszło do rozszczelnienia instalacji i
-          uwolnienia nieznanej substancji. Budynek został odcięty od prądu, a służby
-          zabezpieczyły teren. Nikt nie odniósł obrażeń — uczniowie zdążyli opuścić szkołę
-          przed wybuchem.
-        </p>
-        <p>
-          Śledztwo wykaże, czy ktoś celowo zmienił przebieg doświadczenia. Na razie
-          wiadomo tylko, że w piwnicy znaleziono ślady rdzy i środek WD-09.
-        </p>
-        <p class="paper-small">
-          Gra „Dzwonek na przerwę” · fikcyjna gazeta na ławce przed IX LO w Gdańsku.
-        </p>
-      </article>
-    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

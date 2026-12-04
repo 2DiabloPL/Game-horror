@@ -65,28 +65,6 @@ test('VR mode and VR restart keep spawn heading and avoid an extra eye-height of
   assert.ok(rig.camera.getWorldDirection(new THREE.Vector3()).z > 0.99);
 });
 
-test('jump lifts off the floor, refuses a second jump in the air and lands again', () => {
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 10));
-  floor.position.y = -0.1;
-  floor.updateMatrixWorld();
-  const world = { activeSolids: () => [floor] } as unknown as SchoolWorld;
-  const movement = new PlayerMovement(world);
-  movement.move(new THREE.Vector3(), 0.016);
-  assert.equal(movement.grounded, true);
-  assert.equal(movement.jump(), true);
-  assert.equal(movement.jump(), false, 'double jump in one frame');
-  let peak = 0;
-  for (let i = 0; i < 60; i++) {
-    movement.move(new THREE.Vector3(), 0.016);
-    peak = Math.max(peak, movement.position.y);
-    if (i === 5) assert.equal(movement.jump(), false, 'double jump in the air');
-  }
-  assert.ok(peak > 0.8, `jump barely left the floor: ${peak}`);
-  assert.ok(Math.abs(movement.position.y) < 0.01, `did not land: ${movement.position.toArray()}`);
-  assert.equal(movement.grounded, true);
-  assert.equal(movement.jump(), true, 'cannot jump again after landing');
-});
-
 test('a ledge above the step limit blocks movement instead of snapping onto a shelf plinth', () => {
   const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 10));
   floor.position.y = -0.1;

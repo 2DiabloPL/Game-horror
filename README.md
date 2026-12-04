@@ -68,11 +68,11 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 
 ## Sterowanie
 
-- **WASD** — ruch, **Shift** — sprint, **Space** — skok, **mysz** — rozglądanie.
+- **WASD** — ruch, **Shift** — sprint, **mysz** — rozglądanie.
 - **E** — interakcja/chwyt, **LPM** — użycie, **PPM lub Q** — odłożenie.
 - **T** — telefon z celem zadania, **F** — latarka, **Esc** — menu.
 - Bez blokady myszy: strzałki lub przeciąganie środkowym przyciskiem myszy.
-- **VR:** lewy drążek — ruch, prawy — obrót, spust — chwyt/interakcja, A/X — latarka, B/Y — skok.
+- **VR:** lewy drążek — ruch, prawy — obrót, spust — chwyt/interakcja, A/X — latarka.
 - **F8 / DEV** — notatki miejsc; zapis w `dev-notes/locations.json`. Działa lokalnie przez `npm run dev` lub `npm run dev:https`.
 
 ## Edycja lub podmiana szkoły
@@ -80,8 +80,6 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 Podmień jeden plik w folderze projektu: **`sources/school/School Assets.blend`**. Zachowaj dokładnie tę nazwę. Przy uruchomionym `npm run dev` gra automatycznie wyeksportuje nowy model i odświeży stronę. `npm run build` także wykona eksport, jeśli plik się zmienił. Nie trzeba ręcznie uruchamiać polecenia Blendera ani podmieniać plików w `public/assets`.
 
 Na komputerze musi być **Blender 4.5**. Jeśli nie jest zainstalowany w `C:/Program Files/Blender Foundation/Blender 4.5/`, ustaw zmienną `BLENDER_EXECUTABLE` na ścieżkę do `blender.exe` albo dodaj Blendera do `PATH`.
-
-Eksport bierze obiekty siatkowe, tekstowe i krzywe z kolekcji szkoły. Obiekt ukryty w widoku (klawisz **H**) nadal trafia do gry — wyklucza go dopiero **Ukryj w renderowaniu**. Obiekty pominięte eksport wypisuje w terminalu jako `SCHOOL_EXPORT_SKIP`, a ostrzeżenia jako `SCHOOL_EXPORT_WARNING`; to najszybszy sposób sprawdzenia, czego brakuje po podmianie modelu.
 
 Eksporter zakłada określone nazwy obiektów i układ szkoły. Zupełnie inny budynek może wymagać dostosowania eksportera i miejsc rozgrywki. Po zmianie sprawdź przejścia, kolizje i zadania w grze.
 

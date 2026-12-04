@@ -169,44 +169,20 @@ zone('GeneratorRoom',[16,1.4,37],[11,3,8])
 at(data['director']['Ghost'],[21,3.34,32.5],math.pi/2)
 # Cut a real stair opening in source meshes IN MEMORY; GLB and collision share it.
 # Blender is Z up and the game negates Blender Y.
-def bounds(obj):
-    corners=[obj.matrix_world@Vector(c) for c in obj.bound_box]
-    return [(min(v[a] for v in corners),max(v[a] for v in corners)) for a in range(3)]
-
-def cut_warning(*parts):print('SCHOOL_EXPORT_WARNING',*parts)
-
 bpy.ops.mesh.primitive_cube_add(size=1,location=(25.17,-37.8,7.3))
 cutter=bpy.context.object;cutter.name='Annotation temporary stair cut';cutter.dimensions=(4.56,5.8,14.5)
 bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-# Only the structural shell is cut. Doors, windows, furniture, railings and props are
-# separate objects in newer files, and a boolean over them destroys or empties them.
-STRUCTURE=(' Walls',' Floor',' Roof')
 for obj in list(bpy.data.objects):
     if obj.type!='MESH' or obj==cutter or not obj.name.startswith(('F0','F1','F2','BL ','BR ')):continue
-    if not any(word in obj.name for word in STRUCTURE):continue
+    # Window assemblies overlap internally; a floor cut boolean drops unrelated panes.
+    if 'Windows' in obj.name:continue
     # Keep the top ceiling while clearing wall remnants all the way up to it.
     if obj.name.startswith('F2') and 'Roof' in obj.name:continue
-    if not obj.data.polygons:continue
-    before=bounds(obj)
-    if not all(before[a][1]>lo and before[a][0]<hi for a,lo,hi in [(0,22.89,27.45),(1,-40.7,-34.9),(2,.05,14.55)]):continue
-    backup=obj.data.copy()
-    applied=False
-    try:
-        bpy.context.view_layer.objects.active=obj
-        mod=obj.modifiers.new('Annotated stair opening','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
-        bpy.ops.object.modifier_apply(modifier=mod.name)
-        applied=True
-    except Exception as error:
-        cut_warning('cięcie otworu schodów nie powiodło się dla',obj.name,'-',error)
-    after=bounds(obj) if applied else before
-    # A boolean that erased the mesh or shrank it is reverted instead of exported.
-    intact=applied and len(obj.data.polygons)>0 and all(abs(after[a][0]-before[a][0])<.05 and abs(after[a][1]-before[a][1])<.05 for a in range(3))
-    if not intact:
-        obj.data=backup
-        for leftover in [m for m in obj.modifiers if m.name=='Annotated stair opening']:obj.modifiers.remove(leftover)
-        cut_warning('zachowano oryginalną siatkę',obj.name,'— otwór schodów nie został wycięty')
-    elif backup.users==0:
-        bpy.data.meshes.remove(backup)
+    corners=[obj.matrix_world@Vector(c) for c in obj.bound_box]
+    if not all(max(v[a] for v in corners)>lo and min(v[a] for v in corners)<hi for a,lo,hi in [(0,22.89,27.45),(1,-40.7,-34.9),(2,.05,14.55)]):continue
+    bpy.context.view_layer.objects.active=obj
+    mod=obj.modifiers.new('Annotated stair opening','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
+    bpy.ops.object.modifier_apply(modifier=mod.name)
 bpy.data.objects.remove(cutter,do_unlink=True)
 # Straight descending flight begins exactly at the annotated position.
 node('Annotated stair top landing',[24.57246,3.26,34.95],[1.5,.16,.8],primitive='box',material=stone,collide=True)
@@ -229,13 +205,8 @@ data['director']['ReturnDirections']='Komputer jest w dyżurce przy wejściu, na
 data['director']['OfficeObjective']='Wróć do dyżurki przy wejściu i odblokuj komputer.'
 
 # Include authored additions while keeping loose asset-library prototypes out.
-HIDDEN_BY_EXPORT=[]
 exec(compile((ROOT/'tools/repair_school_stairs.py').read_text(encoding='utf-8'),'repair_school_stairs.py','exec'))
-# Every numbered collection ('01 • …', '02 …', '05 …') holds authored school objects,
-# so a newer file with an extra collection is exported instead of silently skipped.
-def authored_collection(name):
-    return len(name)>2 and name[:2].isdigit() and not name[2].isdigit()
-authored={o for c in bpy.data.collections if authored_collection(c.name) for o in c.all_objects}
+authored={o for c in bpy.data.collections if c.name.startswith(('01 ', '02 ', '03 ', '04 ')) for o in c.all_objects}
 entry_hinge=bpy.data.objects.get('Zawias WEJŚCIE')
 entry_parts=set(entry_hinge.children_recursive) if entry_hinge else set()
 classroom_hinges=[o for o in bpy.data.objects if o.name.startswith('Zawias ') and o.name[7:8].isdigit()]
@@ -249,41 +220,10 @@ if bpy.data.objects.get('Płyta chodnikowa.071') in authored:
     at(data['director']['Player'],[41,1.38,1.2],math.pi/2)
     for n in new_nodes:
         if n['name']=='Entrance approach step':n['active']=False
-stairs={o.name.split('.')[0] for c in bpy.data.collections if c.name.startswith('03') for o in c.all_objects}
+stairs={o.name.split('.')[0] for c in bpy.data.collections if c.name.startswith('03 ') for o in c.all_objects}
 for n in new_nodes:
     if n['name'] in stairs:n['active']=False
-# Asset libraries are prototypes (one source object per kit), not placed building
-# content. Their plural/located copies (Doors, Radiators, Cameras, …) are exported.
-ASSET_LIBRARIES={'Teachers Chair','Teachers Desk','Student Chair','Student Desk','Flashlight','Big Lever','Radio','Fuel Tank','Generator','Camera','Radiator','Door','Big Door','Light','Scene Collection'}
-# Authoring placeholders and reference helpers, not geometry of the school.
-EXPORT_HELPERS={'Human For Scale','PUT LIGHT HERE','PUT MINIGAMES HERE','LIGHTS AND DOODADS HERE','Stairs 1','Stairs 2','Cube','Cylinder'}
-EXPORTED_TYPES=('MESH','FONT','CURVE','SURFACE')
-# Asset libraries are excluded at collection level; an object the author merely hid
-# with H is still part of the model and must not disappear from the game.
-layer_state={}
-def read_layers(layer):
-    layer_state[layer.collection.name]=(layer.exclude,layer.collection.hide_viewport)
-    for child in layer.children:read_layers(child)
-read_layers(bpy.context.view_layer.layer_collection)
-def in_hidden_collection(o):
-    if not o.users_collection:return True
-    return not any(layer_state.get(c.name,(False,False))==(False,False) for c in o.users_collection)
-def exportable(o):
-    if o.type not in EXPORTED_TYPES:return False
-    # 'Hide in render' is the explicit way to keep an object out of the game.
-    if o.hide_render or o.name in HIDDEN_BY_EXPORT or in_hidden_collection(o):return False
-    # 'PUT …' objects mark where geometry belongs; they are not geometry.
-    if o.name.startswith('PUT ') or o.name.split('.')[0] in EXPORT_HELPERS:return False
-    # Authored collections win, then everything placed in the building is exported.
-    if o in authored:return True
-    return not any(c.name in ASSET_LIBRARIES for c in o.users_collection)
-selected=[o for o in bpy.data.objects if exportable(o)]
-skipped=[]
-for o in bpy.data.objects:
-    if o.type not in EXPORTED_TYPES or exportable(o):continue
-    skipped.append(o.name)
-    print('SCHOOL_EXPORT_SKIP',o.name)
-if skipped:print('SCHOOL_EXPORT_SKIP_COUNT',len(skipped))
+selected=[o for o in bpy.data.objects if o.type in ('MESH','FONT') and o.visible_get() and (o in authored or o.name.startswith(('BL ','BR ','F0','F1','F2','Connector ','Court ','Courtyard ','Entrance ','Pillar ','Railing ','Shelf.','Gym ')) or o.name in ['Grass','Boisko'])]
 # Repair inward source faces in memory, including mirrored floor slabs.
 for o in selected:
     if o.type!='MESH':continue
@@ -308,9 +248,7 @@ if plaster:
                 p=o.matrix_world@o.data.vertices[o.data.loops[li].vertex_index].co
                 uv.data[li].uv=((p.y if axis==0 else p.x)/3,(p.y if axis==2 else p.z)/3)
 bpy.ops.object.select_all(action='DESELECT')
-for o in selected:
-    try:o.select_set(True)
-    except Exception as error:print('SCHOOL_EXPORT_WARNING','nie można zaznaczyć',o.name,'-',error)
+for o in selected:o.select_set(True)
 (ASSETS/'buildings').mkdir(exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(ASSETS/'buildings/school-assets.glb'),export_format='GLB',use_selection=True,export_animations=False,export_cameras=False,export_lights=False,export_apply=True)
 
@@ -379,7 +317,7 @@ for hinge in classroom_hinges:
             child['position']=[-x,-z,y]
 
 data['nodes'].extend(new_nodes)
-data['report']['building']={'source':source.name,'sha256':source_hash,'meshes':[o.name for o in selected],'skipped':skipped,'units':'meters, Blender Z-up converted to Three Y-up once','glb':'buildings/school-assets.glb','floors':[.02,3.34,7.14,10.97],'appliedAnnotationIds':annotation_ids}
+data['report']['building']={'source':source.name,'sha256':source_hash,'meshes':[o.name for o in selected],'units':'meters, Blender Z-up converted to Three Y-up once','glb':'buildings/school-assets.glb','floors':[.02,3.34,7.14,10.97],'appliedAnnotationIds':annotation_ids}
 (ASSETS/'school-campus.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 (ASSETS/'school-geometry.bin').write_bytes(buffer)
 print('SCHOOL_EXPORTED',json.dumps({'meshes':len(selected),'bufferMB':round(len(buffer)/1e6,2),'sourceSHA256':source_hash}))
