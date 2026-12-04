@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
+import { cableLength, isCable } from './CableConnection';
 import type { SchoolItem } from './SchoolItem';
 
 /** Chwyt kinematyczny. Po puszczeniu przedmiot wraca na miejsce, jak w Campus. */
@@ -8,7 +9,13 @@ export class GrabSystem {
   constructor(private world: SchoolWorld) {}
 
   take(item: SchoolItem, hand: number): boolean {
-    if (this.held[hand] || item.holder !== null || item.connected || item.socket)
+    if (
+      item.kind === 'fuelSource' ||
+      this.held[hand] ||
+      item.holder !== null ||
+      item.connected ||
+      item.socket
+    )
       return false;
     this.world.scene.root.attach(item.object);
     this.world.invalidateSolids();
@@ -21,7 +28,7 @@ export class GrabSystem {
   follow(hand: number, position: THREE.Vector3, rotation: THREE.Quaternion): void {
     const item = this.held[hand];
     if (!item || item.kind === 'starter') return;
-    const maxDistance = item.kind === 'wire' ? 2.6 : item.kind === 'feed' ? 5 : Infinity;
+    const maxDistance = isCable(item) ? cableLength(item) : Infinity;
     const delta = position.clone().sub(item.anchor);
     if (delta.length() > maxDistance) {
       delta.setLength(maxDistance);

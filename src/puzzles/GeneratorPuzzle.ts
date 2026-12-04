@@ -5,15 +5,32 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolItem } from '../interactions/SchoolItem';
 import type { GrabSystem } from '../interactions/GrabSystem';
 import type { SchoolAudio } from '../effects/SchoolAudio';
+import {
+  cableLength,
+  isCable,
+  matchesSocket,
+  socketKind,
+} from '../interactions/CableConnection';
 
 export class GeneratorPuzzle {
-  private cables = new Map<SchoolItem, THREE.Mesh>();
-  private cableEnds = new Map<SchoolItem, THREE.Vector3>();
-  private ledMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  private cables = new Map<
+    SchoolItem,
+    { mesh: THREE.Mesh; start: THREE.Vector3; end: THREE.Vector3 }
+  >();
+  private supply: THREE.Mesh;
+  private supplyEnds = [
+    new THREE.Vector3(Infinity, 0, 0),
+    new THREE.Vector3(Infinity, 0, 0),
+  ];
+  private markers = new Map<
+    SchoolItem,
+    THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>
+  >();
   private generatorHome: THREE.Vector3;
   private particles: SchoolParticles;
   private lastPull = -1;
-
+  private selected: SchoolItem | null = null;
+  private held: SchoolItem | null = null;
   constructor(
     private world: SchoolWorld,
     private grabs: GrabSystem,
@@ -23,110 +40,105 @@ export class GeneratorPuzzle {
   ) {
     this.particles = new SchoolParticles(world.scene.root);
     this.generatorHome = world.ref('GeneratorBody').position.clone();
-    for (const item of world.items.filter(
-      (item) => !item.socket && (item.kind === 'wire' || item.kind === 'feed'),
-    )) {
+    for (const item of world.items.filter((i) => isCable(i) && i.kind !== 'feed')) {
       const color =
-        item.kind === 'feed'
-          ? '#181a1c'
-          : ['#b32b26', '#247cae', '#b2aa38', '#202323'][item.index];
+        item.kind === 'fuelHose'
+          ? '#272a28'
+          : ['#c33d32', '#328bdd', '#cfb53b', '#252b2f'][item.index];
       const mesh = new THREE.Mesh(
         new THREE.BufferGeometry(),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.8 }),
       );
+      mesh.name = item.kind === 'fuelHose' ? 'Fuel hose' : `Wire ${item.index}`;
       world.scene.root.add(mesh);
-      this.cables.set(item, mesh);
+      this.cables.set(item, {
+        mesh,
+        start: new THREE.Vector3(Infinity, 0, 0),
+        end: new THREE.Vector3(Infinity, 0, 0),
+      });
+    }
+    this.supply = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshStandardMaterial({ color: '#202a30', roughness: 0.8 }),
+    );
+    this.supply.name = 'Supply cable A-B';
+    world.scene.root.add(this.supply);
+    for (const item of world.items.filter(
+      (i) => i.socket && ['wire', 'feed', 'fuelInlet'].includes(i.kind),
+    )) {
+      const marker = new THREE.Mesh(
+        new THREE.TorusGeometry(0.12, 0.009, 8, 32),
+        new THREE.MeshBasicMaterial({
+          color: '#83a3b6',
+          transparent: true,
+          opacity: 0.38,
+          depthWrite: false,
+        }),
+      );
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.y = item.kind === 'fuelInlet' ? 0.07 : -0.11;
+      item.object.add(marker);
+      this.markers.set(item, marker);
     }
   }
-
-  removeCap(): void {
-    const can = this.world.item('fuelCan');
-    if (this.getRun().phase !== 'generator' || can.capOpen) return;
-    can.capOpen = true;
-    this.world.item('cap').object.visible = false;
-    this.notify(
-      'Korek zdjęty. Zbliż wylewkę do wlewu i przechyl kanister. Na PC: celuj we wlew i trzymaj LPM.',
-    );
-    void this.audio.play('click', can.position, 0.6);
+  highlight(socket: SchoolItem | null, held: SchoolItem | null): void {
+    this.selected = socket;
+    this.held = held;
   }
-
+  nearestSocket(plug: SchoolItem, distance = 0.2): SchoolItem | null {
+    let nearest: SchoolItem | null = null,
+      best = distance;
+    for (const socket of this.world.items) {
+      if (!socket.visible || !socket.socket || socket.kind !== socketKind(plug)) continue;
+      const d = socket.position.distanceTo(plug.position);
+      if (d < best) {
+        best = d;
+        nearest = socket;
+      }
+    }
+    return nearest;
+  }
   connect(plug: SchoolItem, socket: SchoolItem): boolean {
-    if (!socket.socket) return false;
-    if (plug.kind !== socket.kind) {
-      this.notify('To inny rodzaj gniazda. Dopasuj kabel do właściwego złącza.');
+    if (!isCable(plug) || plug.connected || !socket.socket) return false;
+    if (!matchesSocket(plug, socket)) {
+      this.notify('Dopasuj oznaczenie i kolor przewodu do gniazda.');
+      void this.audio.play('reject', socket.position, 0.3);
+      return false;
+    }
+    if (
+      plug.anchor.distanceTo(socket.position) > cableLength(plug) + 0.05 ||
+      plug.position.distanceTo(socket.position) > 2.7
+    ) {
+      this.notify('Podejdź z końcówką bliżej gniazda.');
       return false;
     }
     const run = this.getRun();
     const accepted =
-      plug.kind === 'wire'
-        ? run.connectWire(plug.index, socket.index)
-        : run.connectFeed(plug.index, socket.index);
-    if (!accepted) {
-      this.notify('Niezgodne oznaczenia. Dopasuj przewód do właściwego gniazda.');
-      void this.audio.play('reject', socket.position, 0.4);
-      return false;
-    }
+      plug.kind === 'fuelHose'
+        ? run.connectFuelHose()
+        : plug.kind === 'wire'
+          ? run.connectWire(plug.index, socket.index)
+          : run.connectFeed(plug.index, socket.index);
+    if (!accepted) return false;
     this.grabs.dock(plug, socket);
     this.particles.spark(socket.position);
-    if (socket.data.Indicator !== '0') {
-      const indicator = this.world.scene.objects.get(socket.data.Indicator);
-      indicator?.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
-        if (!this.ledMaterials.has(object))
-          this.ledMaterials.set(object, object.material);
-        object.material = new THREE.MeshBasicMaterial({ color: '#7bc07e' });
-      });
-    }
-    this.notify(`${plug.name} podłączony.`);
-    void this.audio.play('connect', socket.position, 0.6);
+    this.notify(
+      plug.kind === 'fuelHose'
+        ? 'Rura podłączona. Fuel Output → Fuel Input.'
+        : `${plug.name} podłączony. Gniazdo świeci na zielono.`,
+    );
+    void this.audio.play('connect', socket.position, 0.5);
     return true;
   }
-
-  pour(dt: number, using: boolean, target: SchoolItem | null, xr: boolean): void {
-    const can = this.world.item('fuelCan');
-    if (can.holder === null || !can.capOpen) {
-      this.audio.stop('pour');
-      this.particles.stopPour();
-      return;
-    }
-    const spout = this.world.get(can.data.Spout);
-    const inlet = this.world.ref('FuelInlet').getWorldPosition(new THREE.Vector3());
-    if (!xr && using && target?.kind === 'fuelInlet') {
-      can.object.quaternion.setFromEuler(
-        new THREE.Euler(0, 0, THREE.MathUtils.degToRad(85)),
-      );
-      can.object.updateMatrixWorld(true);
-      const offset = inlet.clone().sub(spout.getWorldPosition(new THREE.Vector3()));
-      can.object.position.add(offset);
-      can.object.updateMatrixWorld(true);
-    }
-    const distance = spout.getWorldPosition(new THREE.Vector3()).distanceTo(inlet);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(
-      can.object.getWorldQuaternion(new THREE.Quaternion()),
-    );
-    const angle = THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0)));
-    const pouring =
-      (xr || (using && target?.kind === 'fuelInlet')) &&
-      this.getRun().pour(dt, distance, angle, can.capOpen);
-    if (pouring) {
-      void this.audio.play('pour', inlet, 0.3, true);
-      this.particles.setPour(
-        spout.getWorldPosition(new THREE.Vector3()),
-        inlet.clone().add(new THREE.Vector3(0, -0.03, 0)),
-      );
-    } else {
-      this.audio.stop('pour');
-      this.particles.stopPour();
-    }
-  }
-
   pull(speed: number, distance: number, hand: number, elapsed: number): void {
     if (elapsed - this.lastPull < 0.45) return;
     const result = this.getRun().pull(speed, distance);
     if (result === 'ignored') return;
     this.lastPull = elapsed;
     if (result === 'not-ready') {
-      this.notify('Brakuje paliwa, przewodów lub kabla siłowego.');
+      this.notify(
+        'Podłącz rurę paliwa, cztery małe przewody i oba końce kabla siłowego.',
+      );
       void this.audio.play(
         'cough',
         this.world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()),
@@ -139,7 +151,7 @@ export class GeneratorPuzzle {
     }
     if (result === 'started') {
       this.grabs.release(hand);
-      this.notify('Agregat działa. Wróć do dyżurki na parterze i odblokuj terminal.');
+      this.notify('Agregat działa. Wróć do dyżurki i odblokuj terminal.');
       void this.audio.play(
         'engine',
         this.world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()),
@@ -148,11 +160,9 @@ export class GeneratorPuzzle {
       );
     }
   }
-
   update(elapsed: number, dt: number): void {
     this.particles.update(dt);
     const run = this.getRun();
-    this.world.ref('FuelNeedle').scale.y = 0.03 + run.fuel * 0.25;
     if (run.powered)
       this.world
         .ref('GeneratorBody')
@@ -164,39 +174,93 @@ export class GeneratorPuzzle {
             0,
           ),
         );
-    const status = `Paliwo ${Math.round(run.fuel * 100)}%\nPrzewody ${run.wireCount}/4 · Kabel siłowy ${run.feedCount}/2`;
     this.world.scene.labels
       .get(String(this.world.ref('FuseText').userData.sourceId))
-      ?.update(status);
+      ?.update(`PRZEWODY ${run.wireCount}/4\nKABEL SIŁOWY ${run.feedCount}/2`);
     this.world.scene.labels
       .get(String(this.world.ref('FuelText').userData.sourceId))
-      ?.update(`PALIWO ${Math.round(run.fuel * 100)}%`);
-    for (const [item, mesh] of this.cables) {
-      const end = item.position;
-      const previous = this.cableEnds.get(item);
-      if (previous && previous.distanceToSquared(end) < 0.000001) continue;
-      this.cableEnds.set(item, end.clone());
-      const center = item.anchor.clone().lerp(end, 0.5);
-      center.y -= Math.min(0.55, item.anchor.distanceTo(end) * 0.2);
-      const curve = new THREE.QuadraticBezierCurve3(item.anchor, center, end);
-      mesh.geometry.dispose();
-      mesh.geometry = new THREE.TubeGeometry(
-        curve,
-        16,
-        item.kind === 'feed' ? 0.023 : 0.012,
-        5,
+      ?.update(
+        `RURA PALIWA\n${run.fuelHoseConnected ? 'PODŁĄCZONA ✓' : 'FUEL OUTPUT → FUEL INPUT'}`,
+        run.fuelHoseConnected ? '#8fdf9f' : '#e5eddc',
+      );
+    for (const [socket, marker] of this.markers) {
+      const connected = this.world.items.some(
+        (i) => isCable(i) && i.connected && matchesSocket(i, socket),
+      );
+      marker.visible = run.phase === 'generator' || run.powered;
+      marker.material.color.set(
+        connected
+          ? '#57e388'
+          : this.selected === socket && isCable(this.held)
+            ? matchesSocket(this.held, socket)
+              ? '#b4f1c5'
+              : '#f16151'
+            : '#739aaf',
+      );
+      marker.material.opacity = connected ? 0.65 : this.selected === socket ? 0.8 : 0.25;
+      marker.scale.setScalar(this.selected === socket ? 1.15 : 1);
+    }
+    for (const [item, cable] of this.cables) {
+      const start = item.anchor,
+        end = item.position;
+      if (
+        cable.start.distanceToSquared(start) < 1e-7 &&
+        cable.end.distanceToSquared(end) < 1e-7
+      )
+        continue;
+      cable.start.copy(start);
+      cable.end.copy(end);
+      const center = start.clone().lerp(end, 0.5);
+      center.y = Math.max(
+        0.08,
+        center.y -
+          Math.min(item.kind === 'fuelHose' ? 1.3 : 0.35, start.distanceTo(end) * 0.13),
+      );
+      cable.mesh.geometry.dispose();
+      cable.mesh.geometry = new THREE.TubeGeometry(
+        new THREE.QuadraticBezierCurve3(start, center, end),
+        item.kind === 'fuelHose' ? 40 : 20,
+        item.kind === 'fuelHose' ? 0.036 : 0.014,
+        8,
+        false,
+      );
+    }
+    const a = this.world.item('feed', 0).position,
+      b = this.world.item('feed', 1).position;
+    if (
+      this.supplyEnds[0].distanceToSquared(a) > 1e-7 ||
+      this.supplyEnds[1].distanceToSquared(b) > 1e-7
+    ) {
+      this.supplyEnds[0].copy(a);
+      this.supplyEnds[1].copy(b);
+      const wallX = 19.95;
+      const points = [
+        a,
+        a.clone().add(new THREE.Vector3(0.2, -a.y + 0.08, 0.25)),
+        new THREE.Vector3(wallX, 0.06, a.z + 0.4),
+        new THREE.Vector3(wallX, 0.06, b.z),
+        b.clone().add(new THREE.Vector3(-0.2, -b.y + 0.08, 0)),
+        b,
+      ];
+      this.supply.geometry.dispose();
+      this.supply.geometry = new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(points, false, 'centripetal'),
+        72,
+        0.025,
+        8,
         false,
       );
     }
   }
-
   reset(): void {
     this.lastPull = -1;
     this.particles.clear();
-    for (const [mesh, material] of this.ledMaterials) {
-      if (!Array.isArray(mesh.material)) mesh.material.dispose();
-      mesh.material = material;
+    this.selected = null;
+    this.held = null;
+    for (const c of this.cables.values()) {
+      c.start.set(Infinity, 0, 0);
+      c.end.set(Infinity, 0, 0);
     }
-    this.ledMaterials.clear();
+    this.supplyEnds[0].set(Infinity, 0, 0);
   }
 }

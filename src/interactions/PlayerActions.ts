@@ -3,6 +3,8 @@ import type { SchoolGame } from '../game/SchoolGame';
 import type { SchoolItem } from './SchoolItem';
 import { StarterGesture } from '../puzzles/StarterGesture';
 
+import { isCable } from './CableConnection';
+
 const mountedFlashlightScale = 0.55;
 
 /** Interakcje gracza. Dzięki temu reżyser gry nie obsługuje szczegółów każdej dłoni. */
@@ -48,7 +50,7 @@ export class PlayerActions {
     if (item.kind === 'flashlight') return this.game.run.phase !== 'morning';
     return (
       this.game.run.phase === 'generator' &&
-      ['fuelCan', 'wire', 'feed', 'starter'].includes(item.kind)
+      ['fuelHose', 'wire', 'feed', 'starter'].includes(item.kind)
     );
   }
 
@@ -65,7 +67,7 @@ export class PlayerActions {
       this.game.phone.advance(this.game.run.phase === 'morning');
       return;
     }
-    const item =
+    let item =
       hand === 2 && this.game.run.phase === 'morning' && !this.game.run.phoneRead
         ? this.game.world.item('phone')
         : hand === 2
@@ -73,6 +75,7 @@ export class PlayerActions {
           : (this.game.interaction.near(this.game.vr.grips[hand]) ??
             this.game.interaction.aim(source));
     if (!item) return;
+    if (item.kind === 'fuelSource') item = this.game.world.item('fuelHose');
     if (hand === 2 && item.kind === 'phone') {
       this.takePhone(hand);
       return;
@@ -122,11 +125,8 @@ export class PlayerActions {
       return;
     }
     const target = this.game.interaction.aim(this.game.player.camera);
-    if (held?.kind === 'fuelCan') {
-      if (!held.capOpen) this.game.generator.removeCap();
-      return;
-    }
-    if (held?.kind === 'wire' || held?.kind === 'feed') {
+    if (isCable(held)) {
+      const target = this.game.interaction.aim(this.game.player.camera, held);
       if (target) this.game.generator.connect(held, target);
       return;
     }
@@ -143,6 +143,10 @@ export class PlayerActions {
   drop(hand: number): void {
     const item = this.game.grabs?.held[hand];
     if (!item) return;
+    if (isCable(item)) {
+      const socket = this.game.generator.nearestSocket(item, 0.22);
+      if (socket && this.game.generator.connect(item, socket)) return;
+    }
     this.game.grabs.release(hand);
     if (item.kind === 'flashlight' && this.game.run.flashlightTaken) {
       this.game.player.camera.attach(item.object);
@@ -205,13 +209,8 @@ export class PlayerActions {
       const rotation = source.getWorldQuaternion(new THREE.Quaternion());
       if (hand < 2) rotation.multiply(this.grabOffsets[hand]);
       this.game.grabs.follow(hand, position, rotation);
-      if (hand < 2 && (item.kind === 'wire' || item.kind === 'feed')) {
-        const socket = this.game.world.items.find(
-          (socket) =>
-            socket.socket &&
-            socket.kind === item.kind &&
-            socket.position.distanceTo(item.position) < 0.05,
-        );
+      if (hand < 2 && isCable(item)) {
+        const socket = this.game.generator.nearestSocket(item, 0.2);
         if (!socket) this.rejectedSockets[hand] = null;
         else if (this.rejectedSockets[hand] !== socket) {
           if (!this.game.generator.connect(item, socket))
@@ -219,6 +218,10 @@ export class PlayerActions {
         }
       }
     }
+    const hand = this.game.vr.active ? (isCable(this.game.grabs.held[0]) ? 0 : 1) : 2;
+    const held = this.game.grabs.held[hand];
+    const source = hand === 2 ? this.game.player.camera : this.game.vr.aims[hand];
+    this.game.generator.highlight(this.game.interaction.aim(source, held), held);
   }
 
   prompt(): string {
@@ -252,12 +255,11 @@ export class PlayerActions {
       return this.game.phone.viewingCameras
         ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
         : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
-    if (held?.kind === 'fuelCan')
-      return held.capOpen
-        ? 'KANISTER · celuj we wlew i trzymaj LPM · PPM — odłóż'
-        : 'KANISTER · LPM — zdejmij korek';
     if (held?.kind === 'starter') return 'SZARPAK · LPM — pociągnij · PPM — puść';
-    if (held) return `${held.name} · LPM — użyj / podłącz · PPM — odłóż`;
+    if (isCable(held))
+      return held.kind === 'fuelHose'
+        ? 'RURA · celuj w Fuel Input i kliknij LPM · Q — odłóż'
+        : 'PRZEWÓD · celuj w pasujące gniazdo i kliknij LPM · Q — odłóż';
     if (this.game.run.phase === 'morning' && !this.game.run.phoneRead)
       return 'T — wyjmij telefon i sprawdź plan lekcji';
     if (this.game.run.phase === 'blackout') return '';

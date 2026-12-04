@@ -1,156 +1,197 @@
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
+import * as T from 'three';
 import { schoolFixture } from './SchoolFixture';
 import { PlayerMovement } from '../player/PlayerMovement';
-
+import { readFileSync } from 'node:fs';
 const world = schoolFixture();
-test('source school replaces the old building and keeps player/task anchors on the new floors', () => {
-  const old = world.scene.objects.get('1853814209/1111811073467966292')!;
-  assert.equal(old.visible, false);
-  assert.equal(world.ref('Player').position.x, 41);
-  assert.ok(Math.abs(world.ref('SeatAnchor').position.y - 3.34) < 0.01);
-  assert.ok(
-    world.scene.data.nodes.filter((n) => n.name.startsWith('School Assets /')).length >
-      40,
-  );
+test('new school retains every task reference and all interaction hitboxes', () => {
+  for (const field of [
+    'SeatAnchor',
+    'StandAnchor',
+    'GeneratorBody',
+    'FuelInlet',
+    'TerminalButton',
+    'ExitHinge',
+    'GeneratorRoom',
+    'MonitoringScreen',
+  ])
+    assert.ok(world.ref(field), field);
+  assert.equal(world.scene.data.report.building?.source, 'School Assets 6.blend');
   assert.ok(
     world.zoneContains(
       'GeneratorRoom',
-      world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()),
+      world.ref('GeneratorBody').getWorldPosition(new T.Vector3()),
     ),
   );
-  assert.equal(world.zoneContains('GeneratorRoom', world.ref('Player').position), false);
+  assert.ok(world.ref('SeatAnchor').position.z < 0);
+  for (const item of world.items.filter((i) => i.kind !== 'phone'))
+    assert.ok(
+      world.solids.some((m) => world.belongsTo(m, item.object)),
+      item.kind,
+    );
 });
-
-function walk(m: PlayerMovement, points: number[][], updateDoors = false) {
+function walk(m: PlayerMovement, points: number[][]) {
   for (const [x, y, z] of points) {
-    for (let i = 0; i < 2500; i++) {
-      const delta = new THREE.Vector3(x - m.position.x, 0, z - m.position.z);
-      if (delta.length() < 0.035) break;
-      delta.setLength(Math.min(2.4, delta.length() / 0.016));
-      if (updateDoors) world.updateSwingDoors(m.position, 0.016, true);
-      m.move(delta, 0.016);
+    for (let i = 0; i < 2000; i++) {
+      world.beginFrame();
+      world.updateSwingDoors(m.position, 0.016, true);
+      const d = new T.Vector3(x - m.position.x, 0, z - m.position.z);
+      if (d.length() < 0.04) break;
+      d.setLength(Math.min(2.4, d.length() / 0.016));
+      m.move(d, 0.016);
     }
+    for (let i = 0; i < 40; i++) m.move(new T.Vector3(), 0.016);
     assert.ok(
       Math.hypot(m.position.x - x, m.position.z - z) < 0.08,
-      `blocked to ${[x, y, z]} at ${m.position.toArray()}`,
+      `blocked towards ${[x, y, z]} at ${m.position.toArray()}`,
     );
-    for (let i = 0; i < 40; i++) m.move(new THREE.Vector3(), 0.016);
     assert.ok(
       Math.abs(m.position.y - y) < 0.08,
-      `floor at ${[x, y, z]} is ${m.position.y}`,
+      `height ${m.position.toArray()} expected ${y}`,
     );
   }
 }
-test('actual imported collisions allow basement-to-first-floor stairs in both directions', () => {
+test('authored right staircase connects the upper floors in both directions', () => {
   const m = new PlayerMovement(world);
-  m.place(new THREE.Vector3(-21.7, 0.02, -38.9));
-  walk(m, [
-    [-26.3, 1.68, -38.9],
-    [-26.3, 1.68, -40.7],
-    [-21.7, 3.34, -40.7],
-    [-21.7, 3.34, -38.9],
-    [-26.3, 5.24, -38.9],
-    [-26.3, 5.24, -40.7],
-    [-21.7, 7.14, -40.7],
-  ]);
-  walk(m, [
-    [-26.3, 5.24, -40.7],
-    [-26.3, 5.24, -38.9],
-    [-21.7, 3.34, -38.9],
-    [-21.7, 3.34, -40.7],
-    [-26.3, 1.68, -40.7],
-    [-26.3, 1.68, -38.9],
-    [-21.7, 0.02, -38.9],
-  ]);
-});
-
-test('annotated rooms, basement stairs and all puzzle positions remain accessible', () => {
- const paths=JSON.parse(readFileSync('src/game/fixtures/school-routes.json','utf8'));
- const m=new PlayerMovement(world);m.place(world.ref('Player').position);
- const follow = (points: number[][]) => walk(m, points, true);
- follow([[32.4,3.34,1.2],[32.4,3.34,.4],...paths.entry,[29,3.34,8.4],...paths.classroom,...paths.toStairs]);
- const down=[[24.57246,1.68,38.65],[26.3,1.68,38.65],[26.3,.02,34.8]];
- follow(down);follow(paths.generator);follow(paths.wires);follow(paths.starter);follow(paths.feedB);
- follow([...paths.feedB].reverse());follow([...paths.starter].reverse());follow([...paths.wires].reverse());follow([...paths.generator].reverse());
- follow([[26.3,1.68,38.65],[24.57246,1.68,38.65],[24.57246,3.34,34.8],...paths.office,...paths.return]);
-});
-
-test('classroom staircase connects the ground floor to the top floor in both directions', () => {
-  const m = new PlayerMovement(world);
-  m.place(new THREE.Vector3(26.3, 3.34, 34.8));
+  m.place(new T.Vector3(25.8, 3.33575, -37));
   const route = [
-    [26.3, 5.24, 38.65], [24.57246, 5.24, 38.65],
-    [24.57246, 7.14, 34.8], [26.3, 7.14, 34.8],
-    [26.3, 9.055, 38.65], [24.57246, 9.055, 38.65],
-    [24.57246, 10.97, 34.8],
+    [25.8, 5.33575, -33],
+    [23.8, 5.33575, -33],
+    [23.8, 7.13575, -37],
+    [25.8, 7.13575, -37],
+    [25.8, 9.13575, -33],
+    [23.8, 9.13575, -33],
+    [23.8, 10.96575, -37],
   ];
   walk(m, route);
-  walk(m, [...route].reverse().concat([[26.3, 3.34, 34.8]]));
+  walk(m, [...route].reverse().concat([[25.8, 3.33575, -37]]));
 });
-
-test('opposite classroom staircase connects its landings in both directions', () => {
+test('authored basement staircase allows descending and returning', () => {
   const m = new PlayerMovement(world);
-  m.place(new THREE.Vector3(25.55, 3.34, -37.6));
+  m.place(new T.Vector3(23.8, 3.33575, -37));
   const route = [
-    [25.55, 5.24, -33.8], [23.8, 5.24, -33.8],
-    [23.8, 7.14, -37.6], [25.55, 7.14, -37.6],
-    [25.55, 9.055, -33.8], [23.8, 9.055, -33.8],
-    [23.8, 10.97, -37.6],
+    [23.8, 1.93575, -33],
+    [25.8, 1.93575, -33],
+    [25.8, 0.74687, -37],
+    [28, 0.02, -37],
   ];
   walk(m, route);
-  walk(m, [...route].reverse().concat([[25.55, 3.34, -37.6]]));
-});
-
-test('both stairwells reach the top floor without leaving open authoring holes', () => {
-  const m = new PlayerMovement(world);
-  m.place(new THREE.Vector3(-21.7, 7.14, -38.9));
   walk(m, [
-    [-26.3, 9.055, -38.9],
-    [-26.3, 9.055, -40.7],
-    [-21.7, 10.97, -40.7],
+    [25.8, 0.74687, -37],
+    [25.8, 1.93575, -33],
+    [23.8, 1.93575, -33],
+    [23.8, 3.33575, -37],
   ]);
-  m.place(new THREE.Vector3(-26, 0.02, 35.6));
-  for (const [base, top] of [
-    [0.02, 3.34],
-    [3.34, 7.14],
-    [7.14, 10.97],
-  ]) {
-    walk(m, [
-      [-26, base, 35.6],
-      [-26, (base + top) / 2, 40.25],
-      [-24.2, (base + top) / 2, 40.25],
-      [-24.2, top, 35.6],
-    ]);
+});
+test('task routes through the imported rooms remain traversable', () => {
+  const routes = JSON.parse(readFileSync('src/game/fixtures/school-routes.json', 'utf8'));
+  for (const [name, route] of Object.entries(routes)) {
+    const points = route as number[][];
+    const m = new PlayerMovement(world);
+    m.place(new T.Vector3(...(points[0] as [number, number, number])));
+    walk(m, points);
   }
 });
 
-test('the stairwell at note 6 and its counterpart connect every storey in both directions', () => {
-  for (const [returnX, outboundX, approachZ, turnZ] of [
-    [24.57246, 26.3, 34.8, 38.65],
-    [23.83, 25.55, -37.75, -33.8],
-  ]) {
-    const movement = new PlayerMovement(world);
-    const route = [[outboundX, 0.02, approachZ]];
-    for (const [base, top] of [[0.02, 3.34], [3.34, 7.14], [7.14, 10.97]]) {
-      const half = (base + top) / 2;
-      route.push([outboundX, base, approachZ], [outboundX, half, turnZ],
-        [returnX, half, turnZ], [returnX, top, approachZ]);
-    }
-    movement.place(new THREE.Vector3(...route[0]));
-    walk(movement, route);
-    walk(movement, route.reverse());
+import { SchoolRun } from './SchoolRun';
+import { GeneratorPuzzle } from '../puzzles/GeneratorPuzzle';
+import { TerminalPuzzle } from '../puzzles/TerminalPuzzle';
+import { GrabSystem } from '../interactions/GrabSystem';
+import type { SchoolAudio } from '../effects/SchoolAudio';
+test('exported task objects complete hose, cables, starter, terminal and escape', () => {
+  world.reset();
+  const run = new SchoolRun(),
+    grabs = new GrabSystem(world);
+  const audio = { play: async () => {}, stop: () => {} } as unknown as SchoolAudio;
+  const generator = new GeneratorPuzzle(
+    world,
+    grabs,
+    () => run,
+    audio,
+    () => {},
+  );
+  assert.ok(run.readPhone());
+  assert.ok(run.sit());
+  assert.ok(run.wake());
+  assert.ok(run.takeFlashlight());
+  assert.ok(run.discoverExit());
+  const hose = world.item('fuelHose');
+  assert.ok(grabs.take(hose, 2));
+  hose.object.position
+    .copy(world.item('fuelInlet', 0, true).position)
+    .add(new T.Vector3(0, 0, 0.1));
+  assert.ok(generator.connect(hose, world.item('fuelInlet', 0, true)));
+  assert.equal(run.fuelHoseConnected, true);
+  assert.equal(
+    generator.connect(world.item('wire', 0), world.item('wire', 1, true)),
+    false,
+  );
+  for (let i = 0; i < 4; i++) {
+    const plug = world.item('wire', i);
+    assert.ok(grabs.take(plug, 2));
+    assert.ok(generator.connect(plug, world.item('wire', i, true)));
+    assert.ok(plug.connected);
+    assert.ok(plug.position.distanceTo(world.item('wire', i, true).position) < 0.001);
   }
+  for (let i = 0; i < 2; i++) {
+    const plug = world.item('feed', i);
+    assert.ok(grabs.take(plug, 2));
+    plug.object.position
+      .copy(world.item('feed', i, true).position)
+      .add(new T.Vector3(0.1, 0, 0));
+    assert.ok(generator.connect(plug, world.item('feed', i, true)));
+  }
+  assert.ok(grabs.take(world.item('starter'), 2));
+  generator.pull(2, 0.4, 2, 1);
+  generator.pull(2, 0.4, 2, 2);
+  assert.equal(run.phase, 'terminal');
+  const terminal = new TerminalPuzzle(
+    world,
+    () => run,
+    audio,
+    () => {},
+  );
+  for (let i = 0; i < 3; i++) {
+    terminal.markerAngle = run.hackCenter;
+    terminal.submit(3 + i);
+  }
+  assert.equal(run.phase, 'escape');
+  assert.ok(run.openDoor());
+  assert.ok(run.leave());
+  assert.equal(run.phase, 'complete');
+  grabs.restoreParents();
+  world.reset();
+  assert.ok(world.items.every((i) => !i.connected && i.holder === null));
 });
 
-test('annotations place classroom, office, entry door and basement at the selected locations',()=>{
- const seat=world.ref('SeatAnchor').getWorldPosition(new THREE.Vector3());
- assert.ok(seat.z>34 && seat.z<40 && seat.x>8 && seat.x<18);
- const terminal=world.ref('TerminalButton').getWorldPosition(new THREE.Vector3());
- assert.ok(terminal.distanceTo(new THREE.Vector3(33.9355,4.42,9.58))<.1);
- assert.ok(world.ref('GeneratorBody').getWorldPosition(new THREE.Vector3()).y<2);
- assert.ok(Math.abs(world.ref('ExitHinge').position.z-6.77346)<.01);
- assert.ok(world.scene.data.nodes.filter(n=>n.name.startsWith('Entry fixed glass')||n.name==='Entry door panel').every(n=>!n.active));
+test('entrance steps lead into school and the opened exit reaches the ending zone', () => {
+  world.reset();
+  const m = new PlayerMovement(world);
+  m.place(world.ref('Player').position);
+  walk(m, [
+    [32.4, 3.33575, 1.2],
+    [32.4, 3.33575, 3.5],
+    [29, 3.33575, 3.5],
+  ]);
+  walk(m, [[35, 2.33575, 3.5]]);
+  assert.ok(
+    world.zoneContains('EndZone', m.position.clone().add(new T.Vector3(0, 0.5, 0))),
+  );
+});
+
+test('sprinting at twenty frames per second climbs the authored entrance steps', () => {
+  world.reset();
+  const m = new PlayerMovement(world);
+  m.place(world.ref('Player').position);
+  for (let i = 0; i < 200; i++) {
+    const d = new T.Vector3(32.4 - m.position.x, 0, 1.2 - m.position.z);
+    if (d.length() < 0.04) break;
+    d.setLength(Math.min(10.8, d.length() / 0.05));
+    m.move(d, 0.05);
+  }
+  assert.ok(
+    m.position.distanceTo(new T.Vector3(32.4, 3.33575, 1.2)) < 0.08,
+    m.position.toArray().join(','),
+  );
 });

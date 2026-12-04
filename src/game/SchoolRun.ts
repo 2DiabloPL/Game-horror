@@ -7,7 +7,7 @@ export class SchoolRun {
   phase: SchoolPhase = 'morning';
   phoneRead = false;
   flashlightTaken = false;
-  fuel = 0;
+  fuelHoseConnected = false;
   readyPulls = 0;
   hackStreak = 0;
   doorOpen = false;
@@ -21,7 +21,7 @@ export class SchoolRun {
     return this.feeds.size;
   }
   get ready() {
-    return this.fuel >= 0.9999 && this.wireCount === 4 && this.feedCount === 2;
+    return this.fuelHoseConnected && this.wireCount === 4 && this.feedCount === 2;
   }
   get powered() {
     return ['terminal', 'escape', 'complete'].includes(this.phase);
@@ -43,8 +43,8 @@ export class SchoolRun {
           ? 'Sprawdź główne wyjście na parterze.'
           : 'Weź latarkę z ławki obok.';
       case 'generator':
-        if (this.fuel < 0.9999)
-          return 'Zdejmij korek i wlej paliwo do agregatu w pomieszczeniu technicznym.';
+        if (!this.fuelHoseConnected)
+          return 'Przeciągnij rurę od Fuel Output na zbiorniku do Fuel Input na agregacie.';
         if (this.wireCount < 4)
           return 'Połącz przewody L1, N, PE i L2 z pasującymi zaciskami.';
         if (this.feedCount < 2)
@@ -93,12 +93,9 @@ export class SchoolRun {
     return true;
   }
 
-  pour(seconds: number, distance: number, angle: number, capOpen: boolean): boolean {
-    if (this.phase !== 'generator' || !capOpen || this.fuel >= 1) return false;
-    if (![seconds, distance, angle].every(Number.isFinite)) return false;
-    if (seconds <= 0 || distance < 0 || distance > 0.15 || angle <= 60) return false;
-    this.fuel = Math.min(1, this.fuel + seconds / 3.5);
-    if (this.fuel > 0.99999) this.fuel = 1;
+  connectFuelHose(): boolean {
+    if (this.phase !== 'generator' || this.fuelHoseConnected) return false;
+    this.fuelHoseConnected = true;
     return true;
   }
 

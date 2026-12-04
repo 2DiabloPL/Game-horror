@@ -22,17 +22,15 @@ test('story requires phone, seat, waking and flashlight in this order', () => {
   assert.equal(run.leave(), false);
 });
 
-test('fuel respects cap, distance, tilt and frame-independent duration', () => {
-  const run = reachGenerator();
-  assert.equal(run.pour(1, 0.1, 90, false), false);
-  assert.equal(run.pour(1, 0.151, 90, true), false);
-  assert.equal(run.pour(1, 0.1, 60, true), false);
-  assert.equal(run.pour(NaN, 0.1, 90, true), false);
-  assert.equal(run.pour(1.75, 0.15, 61, true), true);
-  assert.equal(run.fuel, 0.5);
-  for (let i = 0; i < 175; i++) run.pour(0.01, 0.1, 90, true);
-  assert.equal(run.fuel, 1);
-  assert.equal(run.ready, false);
+test('fuel hose connects once during the generator task and is required before starting', () => {
+  const run = new SchoolRun();
+  assert.equal(run.connectFuelHose(), false);
+  const ready = reachGenerator();
+  assert.equal(ready.fuelHoseConnected, false);
+  assert.equal(ready.ready, false);
+  assert.equal(ready.connectFuelHose(), true);
+  assert.equal(ready.connectFuelHose(), false);
+  assert.equal(ready.fuelHoseConnected, true);
 });
 
 test('generator requires four unique matching wires, both feeds and two valid pulls', () => {
@@ -48,7 +46,7 @@ test('generator requires four unique matching wires, both feeds and two valid pu
   assert.equal(run.connectFeed(0, 1), false);
   run.connectFeed(0, 0);
   run.connectFeed(1, 1);
-  run.pour(3.5, 0.1, 90, true);
+  run.connectFuelHose();
   assert.equal(run.ready, true);
   assert.equal(run.pull(NaN, 0.5), 'ignored');
   assert.equal(run.pull(1.79, 0.6), 'ignored');
@@ -64,7 +62,7 @@ test('terminal requires three consecutive hits, then opening the door before lea
   for (let i = 0; i < 4; i++) run.connectWire(i, i);
   run.connectFeed(0, 0);
   run.connectFeed(1, 1);
-  run.pour(3.5, 0.1, 90, true);
+  run.connectFuelHose();
   run.pull(2, 0.4);
   run.pull(2, 0.4);
   assert.equal(run.hack(70), true);

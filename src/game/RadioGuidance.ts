@@ -8,7 +8,7 @@ export const radioMessages = {
   descend: 'To tutaj. Zejdź po schodach do piwnicy.',
   basement:
     'Idź korytarzem w stronę sali 204. Na końcu skręć w lewo i wejdź do pomieszczenia technicznego.',
-  fuel: 'Zdejmij korek z kanistra i wlej paliwo do agregatu.',
+  fuel: 'Chwyć rurę przy Fuel Output na zbiorniku i podłącz ją do Fuel Input na agregacie.',
   wires:
     'Widzę, że przewody są rozłączone. Podłącz L1, N, PE i L2 do oznaczonych zacisków.',
   feed: 'Podłącz kabel siłowy. Wtyk A do agregatu, wtyk B do rozdzielni.',
@@ -54,7 +54,7 @@ export class RadioGuidance {
         this.atStairs ||= place.stairs;
         this.downstairs ||= place.basement;
         this.atGenerator ||= place.generator;
-        if (run.fuel < 0.9999) {
+        if (!run.fuelHoseConnected) {
           if (this.atGenerator) return 'fuel';
           if (this.downstairs) return 'basement';
           return this.atStairs ? 'descend' : 'stairs';

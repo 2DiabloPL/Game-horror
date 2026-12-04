@@ -69,7 +69,9 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 ## Sterowanie
 
 - **WASD** — ruch, **Spacja** — skok, **Shift** — sprint, **mysz** — rozglądanie.
-- **E** — interakcja/chwyt, **LPM** — użycie, **PPM lub Q** — odłożenie.
+- **E** — interakcja/chwyt, **LPM** — użycie lub podłączenie, **PPM lub Q** — odłożenie.
+- Przy zbiorniku chwyć końcówkę rury z **Fuel Output**, podejdź z nią do **Fuel Input** na agregacie i kliknij LPM. Zbiornik pozostaje na miejscu. W VR zbliż końcówkę do portu.
+- Małe przewody dopasuj kolorami i oznaczeniami L1, N, PE, L2. Zielony pierścień potwierdza połączenie. Kabel siłowy ma końce A przy agregacie i B przy rozdzielni.
 - **T** — telefon z celem zadania, **F** — latarka, **Esc** — menu.
 - Bez blokady myszy: strzałki lub przeciąganie środkowym przyciskiem myszy.
 - **VR:** lewy drążek — ruch, prawy — obrót, spust — chwyt/interakcja, A/X — latarka, B/Y — skok.
@@ -79,9 +81,9 @@ HTTPS używa lokalnego certyfikatu do testów. Działanie i wydajność na fizyc
 
 Podmień jeden plik w folderze projektu: **`sources/school/School Assets.blend`**. Zachowaj dokładnie tę nazwę. Przy uruchomionym `npm run dev` gra automatycznie wyeksportuje nowy model i odświeży stronę. `npm run build` także wykona eksport, jeśli plik się zmienił. Nie trzeba ręcznie uruchamiać polecenia Blendera ani podmieniać plików w `public/assets`.
 
-Do ponownego eksportu z plikiem `sources/school/School Systems.blend` użyj **Blendera 5.2 lub nowszego**. Jeśli Blender jest w innym folderze niż `C:/Program Files/Blender Foundation/Blender 5.2/`, ustaw `BLENDER_EXECUTABLE` na ścieżkę do `blender.exe` albo dodaj Blendera do `PATH`.
+Eksport wykonuje nowy skrypt `tools/school_export.py`. Korzysta wyłącznie z geometrii i spakowanych tekstur pliku szkoły. Niezależne dane zadań są w `sources/school/gameplay.json`. Poprzedni eksporter i dodatkowy plik School Systems zostały wycofane. Blender 5.2 jest potrzebny podczas zmiany modelu. Ścieżkę można ustawić przez `BLENDER_EXECUTABLE`. Gotowy eksport w repozytorium pozwala grać bez Blendera.
 
-Eksporter zakłada określone nazwy obiektów i układ szkoły. Zupełnie inny budynek może wymagać dostosowania eksportera i miejsc rozgrywki. Po zmianie sprawdź przejścia, kolizje i zadania w grze.
+Eksport pomija niezastosowane wzorce mebli oraz powtarzające się skrzydła drzwi. Zachowuje schody autora, naprawia normalne powierzchni i stosuje zatwierdzone położenia z `dev-notes/locations.json`. Agregat oraz panel przewodów są przeniesione do znaczników. Wejście do części technicznej prowadzi przez wysuwane i obracane drzwi Big Door. Poprzednie wschodnie przejście jest zamknięte. Nie zapisuje zmian do źródłowego pliku Blendera. Postacie, ich animacje oraz dźwięki pozostają częścią mechanik gry.
 
 ## Najważniejsze foldery
 

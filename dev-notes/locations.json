@@ -1,5 +1,70 @@
 {
   "version": 1,
   "coordinates": "Three.js world meters; Y up; position is player feet",
-  "notes": []
+  "notes": [
+    {
+      "id": "2d547a13-7ca6-4ab1-9a1d-8e66a92876bb",
+      "text": "dodaj tu ten generator przenieś go i troche powiększ",
+      "position": [
+        17.932100586392632,
+        0.019985701856901766,
+        -50.57389375679157
+      ],
+      "rotation": [
+        -0.3399999999999944,
+        -0.3856477858948518,
+        5.3288086181078376e-15
+      ],
+      "createdAt": "2026-12-04T22:34:53.187Z",
+      "updatedAt": "2026-12-04T22:35:10.140Z"
+    },
+    {
+      "id": "fd002fd4-9004-4ba7-9821-d19e9ce6a458",
+      "text": "w tym miejscu mają być kabelki ",
+      "position": [
+        19.284863454607613,
+        0.019998566355358238,
+        -36.49023402268353
+      ],
+      "rotation": [
+        -0.3399999999999944,
+        -0.3856477858948518,
+        5.3288086181078376e-15
+      ],
+      "createdAt": "2026-12-04T22:35:23.391Z",
+      "updatedAt": "2026-12-04T22:35:30.668Z"
+    },
+    {
+      "id": "ebd1fbee-3c89-4af0-9ba8-23f505072cae",
+      "text": "Tu są drzwi, ma się wysunąć i potem obrócić na bok jak się do nich podejdzie",
+      "position": [
+        -7.563901826164476,
+        0.019998151756301458,
+        -36.943570381057256
+      ],
+      "rotation": [
+        -0.5319999999999988,
+        1.4895375212847333,
+        6.248105610946642e-15
+      ],
+      "createdAt": "2026-12-04T22:35:52.090Z",
+      "updatedAt": "2026-12-04T22:36:41.583Z"
+    },
+    {
+      "id": "7247f9d8-f9cf-4556-9512-0b3d5900c7f8",
+      "text": "przejście do pokoju z generatorem ma być z tej strony zapełnij tam ścianę i zrób aby to tą stroną się tam wchodziło, te drzwi znajdują się w kolekcji \"Big Door\"",
+      "position": [
+        -7.563901826164476,
+        0.019998151756301458,
+        -36.943570381057256
+      ],
+      "rotation": [
+        -0.5319999999999988,
+        1.4895375212847333,
+        6.248105610946642e-15
+      ],
+      "createdAt": "2026-12-04T22:37:06.805Z",
+      "updatedAt": "2026-12-04T22:38:38.452Z"
+    }
+  ]
 }
