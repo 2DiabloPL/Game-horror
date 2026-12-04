@@ -7,6 +7,10 @@ export class SchoolWorld {
   readonly items: SchoolItem[];
   readonly solids: THREE.Mesh[];
   private frameSolids: THREE.Mesh[] | null = null;
+  private swingDoors: { hinge: THREE.Object3D; angle: number; exit: boolean; pivot: THREE.Vector3 }[] = [];
+  private readonly doorTarget = new THREE.Quaternion();
+  private readonly doorTurn = new THREE.Quaternion();
+  private readonly doorAxis = new THREE.Vector3(0, 1, 0);
   private initial = new Map<
     THREE.Object3D,
     {
@@ -21,7 +25,13 @@ export class SchoolWorld {
     this.items = scene.data.items.map((data) => new SchoolItem(this.get(data.id), data));
     this.solids = scene.colliders;
     for (const node of scene.data.nodes) {
-      if (node.classroomDoor) this.get(node.id).userData.classroomDoor = true;
+      if (node.classroomDoor || node.swingAngle !== undefined)
+        this.swingDoors.push({
+          hinge: this.get(node.id),
+          angle: node.swingAngle ?? Math.PI / 2,
+          exit: node.exitLeaf ?? false,
+          pivot: new THREE.Vector3(),
+        });
     }
     for (const object of scene.objects.values()) {
       this.initial.set(object, {
@@ -36,7 +46,35 @@ export class SchoolWorld {
       this.ref(field).visible = false;
     this.ref('Ghost').visible = false;
     this.ref('Handprint').visible = false;
-    this.item('flashlight').object.visible = false;
+    const flashlight = this.item('flashlight').object;
+    const originalParts = [...flashlight.children];
+    if (this.equipModel('flashlight', flashlight, 0.27, (model) => {
+      model.rotation.y = Math.PI;
+    })) {
+      for (const part of originalParts)
+        for (const mesh of part.children)
+          if (mesh instanceof THREE.Mesh && !mesh.userData.colliderOwner) mesh.visible = false;
+    }
+    flashlight.visible = false;
+  }
+
+  get hasAuthoredExit(): boolean {
+    return this.swingDoors.some(({ exit }) => exit);
+  }
+
+  updateSwingDoors(position: THREE.Vector3, dt: number, exitOpen: boolean): void {
+    for (const { hinge, angle, pivot, exit } of this.swingDoors) {
+      hinge.getWorldPosition(pivot);
+      const near =
+        Math.abs(pivot.y - position.y) < 2 &&
+        (pivot.x - position.x) ** 2 + (pivot.z - position.z) ** 2 < 2.4 ** 2;
+      this.doorTarget.copy(this.initial.get(hinge)!.rotation);
+      if (exit ? exitOpen : near)
+        this.doorTarget.multiply(this.doorTurn.setFromAxisAngle(this.doorAxis, angle));
+      if (hinge.quaternion.angleTo(this.doorTarget) < 0.001) continue;
+      hinge.quaternion.slerp(this.doorTarget, 1 - Math.exp(-9 * dt));
+      hinge.updateWorldMatrix(true, true);
+    }
   }
 
   /** Edytor zmienił pozycję obiektu — to jest teraz jego stan wyjściowy po resecie gry. */
@@ -73,6 +111,27 @@ export class SchoolWorld {
     );
     if (!item) throw new Error(`Brak przedmiotu: ${kind}/${index}/${socket}`);
     return item;
+  }
+
+  equipModel(
+    kind: 'radio' | 'flashlight',
+    object: THREE.Object3D,
+    size: number,
+    pose: (model: THREE.Object3D) => void = () => {},
+  ): boolean {
+    const model = this.scene.equipment?.get(kind);
+    if (!model) return false;
+    pose(model);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const extents = bounds.getSize(new THREE.Vector3());
+    const longest = Math.max(extents.x, extents.y, extents.z);
+    if (!(longest > 0)) return false;
+    const mount = new THREE.Group();
+    mount.scale.setScalar(size / longest);
+    mount.position.copy(bounds.getCenter(new THREE.Vector3())).multiplyScalar(-size / longest);
+    mount.add(model);
+    object.add(mount);
+    return true;
   }
 
   addItem(kind: ItemKind, object: THREE.Group, hitbox: THREE.Mesh): SchoolItem {

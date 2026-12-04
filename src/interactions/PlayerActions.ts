@@ -3,6 +3,8 @@ import type { SchoolGame } from '../game/SchoolGame';
 import type { SchoolItem } from './SchoolItem';
 import { StarterGesture } from '../puzzles/StarterGesture';
 
+const mountedFlashlightScale = 0.55;
+
 /** Interakcje gracza. Dzięki temu reżyser gry nie obsługuje szczegółów każdej dłoni. */
 export class PlayerActions {
   private gestures = [new StarterGesture(), new StarterGesture()];
@@ -11,6 +13,7 @@ export class PlayerActions {
   private grabOffsets = [new THREE.Quaternion(), new THREE.Quaternion()];
   private desktopStarterAt = -10;
   private rejectedSockets: (SchoolItem | null)[] = [null, null];
+  private flashlightScale?: THREE.Vector3;
   constructor(private game: SchoolGame) {}
 
   togglePhone(): void {
@@ -85,9 +88,13 @@ export class PlayerActions {
         this.game.notify('Podejdź i chwyć szarpak dłonią z bliska.');
         return;
       }
+      const wasMounted = item.object.userData.mounted === true;
       if (!this.game.grabs.take(item, hand)) return;
       if (item.kind === 'phone') this.game.run.readPhone();
       if (item.kind === 'flashlight') {
+        if (wasMounted && this.flashlightScale)
+          item.object.scale.copy(this.flashlightScale);
+        else this.flashlightScale = item.object.scale.clone();
         if (!this.game.run.flashlightTaken) this.game.run.takeFlashlight();
         if (hand === 2) this.drop(hand);
       }
@@ -139,7 +146,9 @@ export class PlayerActions {
     this.game.grabs.release(hand);
     if (item.kind === 'flashlight' && this.game.run.flashlightTaken) {
       this.game.player.camera.attach(item.object);
-      item.object.position.set(-0.14, 0, -0.48);
+      item.object.position.set(-0.26, -0.1, -0.48);
+      this.flashlightScale ??= item.object.scale.clone();
+      item.object.scale.copy(this.flashlightScale).multiplyScalar(mountedFlashlightScale);
       const beamDirection = new THREE.Vector3(0, 0, -4)
         .sub(item.object.position)
         .normalize();
@@ -262,6 +271,7 @@ export class PlayerActions {
 
   reset(): void {
     this.desktopStarterAt = -10;
+    this.flashlightScale = undefined;
     this.rejectedSockets = [null, null];
     this.gestures = [new StarterGesture(), new StarterGesture()];
   }

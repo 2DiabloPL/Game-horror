@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
-import type { RadioCue } from '../game/RadioGuidance';
+import type { Speaker, VoiceLine } from '../game/SchoolDialogue';
 import { generatorGain } from './GeneratorSound';
 
 export class SchoolAudio {
   private listener = new THREE.AudioListener();
-  private radio = new THREE.Audio(this.listener).setVolume(0.72);
-  private radioRequest = 0;
+  private voice = new THREE.Audio(this.listener);
+  private deskRadio = new THREE.PositionalAudio(this.listener).setRefDistance(2);
+  private activeVoice: THREE.Audio | THREE.PositionalAudio | null = null;
+  private speaker: Speaker | null = null;
+  private voiceRequest = 0;
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private sources = new Set<THREE.PositionalAudio>();
   private loops = new Map<string, THREE.PositionalAudio>();
@@ -34,22 +37,32 @@ export class SchoolAudio {
   }
 
   get radioSpeaking(): boolean {
-    return this.radio.isPlaying;
+    return this.speaker === 'TK' && this.voiceSpeaking;
   }
 
-  async playRadio(cue: RadioCue): Promise<void> {
-    const request = ++this.radioRequest;
-    if (this.radio.isPlaying) this.radio.stop();
-    const file = 'audio/radio/' + cue + '.wav';
+  get voiceSpeaking(): boolean {
+    return this.activeVoice?.isPlaying ?? false;
+  }
+
+  async playVoice(line: VoiceLine, transmitter?: THREE.Object3D): Promise<void> {
+    const file = line.file;
+    if (!file) return;
+    const request = ++this.voiceRequest;
+    if (this.activeVoice?.isPlaying) this.activeVoice.stop();
+    this.speaker = line.speaker;
     if (!this.buffers.has(file))
       this.buffers.set(file, new THREE.AudioLoader().loadAsync('/assets/' + file));
     try {
       const buffer = await this.buffers.get(file)!;
-      if (request === this.radioRequest && this.unlocked)
-        this.radio.setBuffer(buffer).play();
+      if (request !== this.voiceRequest || !this.unlocked) return;
+      const source = transmitter ? this.deskRadio : this.voice;
+      transmitter?.add(source);
+      this.activeVoice = source;
+      source.setVolume(line.speaker === 'TK' ? 0.76 : 0.72);
+      source.setBuffer(buffer).play();
     } catch (error) {
       this.buffers.delete(file);
-      console.warn('Nie udało się odtworzyć komunikatu radiowego', cue, error);
+      console.warn('Nie udało się odtworzyć dialogu', file, error);
     }
   }
 
@@ -179,8 +192,11 @@ export class SchoolAudio {
 
   reset(): void {
     this.generation++;
-    this.radioRequest++;
-    if (this.radio.isPlaying) this.radio.stop();
+    this.voiceRequest++;
+    if (this.activeVoice?.isPlaying) this.activeVoice.stop();
+    this.activeVoice = null;
+    this.speaker = null;
+    this.deskRadio.removeFromParent();
     for (const source of this.sources) {
       if (source.isPlaying) source.stop();
       source.removeFromParent();

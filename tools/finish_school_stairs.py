@@ -6,7 +6,8 @@ def finish_school_stairs(objects):
     # Older school files have no authored stairwell materials to finish.
     if not bpy.data.materials.get('Podcień • tynk drobnoziarnisty'):
         return
-    terrazzo=bpy.data.materials['Floor'].copy()
+    floor=bpy.data.materials.get('WNĘTRZE | Delikatne lastryko') or bpy.data.materials['Floor']
+    terrazzo=floor.copy()
     terrazzo.name='Stairwell terrazzo'
     plaster=bpy.data.materials['Podcień • tynk drobnoziarnisty']
     lower=plaster.copy();lower.name='Stairwell lower plaster'

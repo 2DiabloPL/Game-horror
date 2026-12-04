@@ -31,9 +31,7 @@ export class SchoolScares {
       head.z,
     );
     if (this.game.world.zoneContains('ExitZone', feet) && this.game.run.discoverExit())
-      this.game.notify(
-        'Rygiel magnetyczny trzyma. Agregat jest w piwnicy. Zejście znajduje się obok sali 204.',
-      );
+      this.game.radio.story('locked');
     if (
       this.game.run.phase !== 'morning' &&
       this.game.run.phase !== 'blackout' &&
@@ -42,6 +40,7 @@ export class SchoolScares {
     ) {
       this.ghostShown = true;
       this.game.world.ref('Ghost').visible = true;
+      this.game.radio.story('hallway');
       this.game.notify('Ktoś stoi na końcu korytarza…');
     }
     const ghost = this.game.world.ref('Ghost');
@@ -59,6 +58,7 @@ export class SchoolScares {
             THREE.MathUtils.degToRad(13))
       ) {
         this.ghostOutageAt = this.game.elapsed;
+        this.game.radio.story('ghost');
         this.game.lights.forcedDarkUntil = this.game.elapsed + 1.2;
         void this.game.audio.play('flicker', head, 0.6);
         this.ghostSteps = [
@@ -115,7 +115,7 @@ export class SchoolScares {
       this.game.elapsed - this.stairsScaredAt > 0.8 &&
       !this.doorSlammed
     ) {
-      this.game.world.ref('StairHinge').rotation.y = -Math.PI / 2;
+      this.game.closeServiceDoor();
       this.doorSlammed = true;
       void this.game.audio.play(
         'door',

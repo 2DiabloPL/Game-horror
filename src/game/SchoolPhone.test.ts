@@ -37,8 +37,13 @@ test('drawing after world reset never restores the old floating phone label', ()
       texture: (index) => textures[index],
     });
     legacyLabel.visible = true; // SchoolWorld restores original scene visibility.
-    phone.reset();
     item.holder = 2;
+    phone.update(0.5, true, false);
+    phone.advance(true);
+    phone.update(0.5, true, false);
+    assert.equal(phone.screen.visible, false);
+    assert.equal(phone.liveChannel, 0);
+    phone.reset();
     phone.update(0.5, true, false);
     assert.equal(object.visible, true);
     assert.equal(

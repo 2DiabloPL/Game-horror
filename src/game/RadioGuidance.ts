@@ -1,19 +1,20 @@
 import type { SchoolRun } from './SchoolRun';
 
 export const radioMessages = {
-  flashlight: 'Tu dyżurka. Weź latarkę z ławki obok.',
+  flashlight: 'Weź latarkę z ławki obok.',
   exit: 'Wyjdź z sali i idź korytarzem do głównego wejścia. Sprawdź drzwi.',
   stairs:
-    'Rygiel nie ma zasilania. Wróć korytarzem w stronę sali 204. Zejście do piwnicy jest obok sali.',
+    'Kieruj się do piwnicy. Tam znajduje się generator. Zejście jest obok sali 204.',
   descend: 'To tutaj. Zejdź po schodach do piwnicy.',
   basement:
     'Idź korytarzem w stronę sali 204. Na końcu skręć w lewo i wejdź do pomieszczenia technicznego.',
   fuel: 'Zdejmij korek z kanistra i wlej paliwo do agregatu.',
-  wires: 'Paliwo jest. Podłącz przewody L1, N, PE i L2 do oznaczonych zacisków.',
+  wires:
+    'Widzę, że przewody są rozłączone. Podłącz L1, N, PE i L2 do oznaczonych zacisków.',
   feed: 'Podłącz kabel siłowy. Wtyk A do agregatu, wtyk B do rozdzielni.',
-  starter: 'Wszystko podłączone. Pociągnij szarpak dwa razy.',
+  starter: 'Wszystko podłączone. Pociągnij szarpak dwa razy i uciekaj!',
   pullAgain: 'Jeszcze raz pociągnij szarpak.',
-  return: 'Agregat działa. Wróć na parter i idź do dyżurki przy głównym wejściu.',
+  return: 'Udaj się do portierni przy głównym wejściu. Tam odblokujesz drzwi.',
   terminal:
     'Tutaj jest też podgląd kamer. Na terminalu traf trzy razy w zielony sektor, żeby zwolnić rygiel.',
   unlock: 'Rygiel jest odblokowany. Wróć do głównego wejścia i otwórz drzwi.',
@@ -22,6 +23,14 @@ export const radioMessages = {
 } as const;
 
 export type RadioCue = keyof typeof radioMessages;
+
+export const routeObjectives: Partial<Record<RadioCue, string>> = {
+  stairs: 'Znajdź zejście do piwnicy obok sali 204.',
+  descend: 'Zejdź schodami do piwnicy.',
+  basement: 'Znajdź agregat w pomieszczeniu technicznym.',
+  return: 'Wróć na parter do portierni przy głównym wejściu.',
+  terminal: 'Odblokuj główne drzwi na terminalu w portierni.',
+};
 
 export class RadioGuidance {
   private atStairs = false;

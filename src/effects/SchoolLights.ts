@@ -15,6 +15,7 @@ export class SchoolLights {
   private rain: THREE.Points;
   private building: THREE.Light[];
   private rescue: THREE.Light[];
+  private buildingIntensity = new Map<THREE.Light, number>();
   private night = false;
   private stormAt = 18;
   private lightningUntil = 0;
@@ -30,17 +31,13 @@ export class SchoolLights {
       .refs('BuildingLights')
       .map((object) => world.scene.lights.get(String(object.userData.sourceId))!)
       .filter(Boolean);
+    for (const light of this.building) this.buildingIntensity.set(light, light.intensity);
     this.rescue = world
       .refs('RescueLights')
       .map((object) => world.scene.lights.get(String(object.userData.sourceId))!)
       .filter(Boolean);
     world.ref('Torch').visible = false;
-    const flashlight = world.item('flashlight').object;
-    this.torch.position.set(0, 0, -0.18);
-    const target = new THREE.Object3D();
-    target.position.set(0, 0, -15);
-    flashlight.add(this.torch, target);
-    this.torch.target = target;
+    scene.add(this.torch, this.torch.target);
     const positions = new Float32Array(700 * 3);
     for (let i = 0; i < 700; i++) {
       positions[i * 3] = Math.random() * 34 - 17;
@@ -72,22 +69,20 @@ export class SchoolLights {
     this.rain.visible = true;
   }
 
-  update(run: SchoolRun, head: THREE.Vector3, elapsed: number, dt: number): void {
-    const powered = run.powered;
-    const nearest = [...this.building].sort(
-      (a, b) =>
-        a.getWorldPosition(new THREE.Vector3()).distanceToSquared(head) -
-        b.getWorldPosition(new THREE.Vector3()).distanceToSquared(head),
-    );
-    for (const light of this.building)
-      light.visible = (!this.night || powered) && nearest.indexOf(light) < 5;
-    if (powered) {
-      for (const light of this.building)
-        if (light.visible)
-          light.intensity = Math.sin(elapsed * 41 + light.id) > -0.95 ? 6 : 0.3;
-    }
+  update(
+    run: SchoolRun,
+    head: THREE.Vector3,
+    view: THREE.Matrix4,
+    elapsed: number,
+    dt: number,
+  ): void {
+    this.lightView(run.powered, head);
     this.torch.visible =
       run.flashlightTaken && this.flashlightOn && elapsed >= this.forcedDarkUntil;
+    if (this.torch.visible) {
+      this.torch.position.copy(head);
+      this.torch.target.position.set(0, 0, -15).applyMatrix4(view);
+    }
     this.torch.intensity =
       run.phase === 'generator' && Math.sin(elapsed * 37) > 0.98 ? 3 : 20;
     for (let i = 0; i < this.rescue.length; i++)
@@ -112,7 +107,25 @@ export class SchoolLights {
     }
   }
 
+  lightView(powered: boolean, position: THREE.Vector3): void {
+    const nearest = powered
+      ? this.building
+          .map((light) => ({
+            light,
+            distance: light.getWorldPosition(new THREE.Vector3()).distanceToSquared(position),
+          }))
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, 8)
+          .map(({ light }) => light)
+      : [];
+    for (const light of this.building) {
+      light.visible = nearest.includes(light);
+      light.intensity = this.buildingIntensity.get(light)!;
+    }
+  }
+
   reset(): void {
+    for (const light of this.building) light.visible = false;
     this.night = false;
     this.flashlightOn = true;
     this.forcedDarkUntil = 0;

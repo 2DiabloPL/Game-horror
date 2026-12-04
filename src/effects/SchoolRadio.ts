@@ -1,14 +1,19 @@
 import * as THREE from 'three';
-import { RadioGuidance, radioMessages, type RadioCue } from '../game/RadioGuidance';
+import { RadioGuidance, routeObjectives, type RadioCue } from '../game/RadioGuidance';
+import { dialogueLines, guidanceLine, type DialogueScene } from '../game/SchoolDialogue';
 import type { SchoolRun } from '../game/SchoolRun';
 import type { SchoolItem } from '../interactions/SchoolItem';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolAudio } from './SchoolAudio';
+import { DialoguePlayback } from './DialoguePlayback';
 
 export class SchoolRadio {
   private readonly item: SchoolItem;
   private readonly indicator: THREE.MeshBasicMaterial;
   private readonly location = new THREE.Vector3();
+  private playback: DialoguePlayback;
+  private scenes = new Set<DialogueScene>();
+  private asideAfter = 0;
   private guidance = new RadioGuidance();
   cue: RadioCue | null = null;
   taken = false;
@@ -17,6 +22,7 @@ export class SchoolRadio {
     private world: SchoolWorld,
     private audio: SchoolAudio,
   ) {
+    this.playback = new DialoguePlayback(audio);
     const radio = new THREE.Group();
     const plastic = new THREE.MeshStandardMaterial({
       color: '#303c32',
@@ -37,15 +43,32 @@ export class SchoolRadio {
       new THREE.MeshStandardMaterial({ color: '#171c18' }),
     );
     speaker.position.set(0, -0.024, 0.035);
-    radio.add(antenna, display, speaker);
+    const authored = world.equipModel('radio', radio, 0.3);
+    if (authored) body.visible = false;
+    else radio.add(antenna, display, speaker);
     radio.position.set(10.98, 4.25, 36.515);
     radio.rotation.y = Math.PI;
     radio.visible = false;
     this.item = world.addItem('radio', radio, body);
   }
 
-  get message(): string {
-    return this.cue ? radioMessages[this.cue] : '';
+  get subtitle() {
+    return this.playback.subtitle;
+  }
+
+  get routeObjective(): string | undefined {
+    return this.cue ? routeObjectives[this.cue] : undefined;
+  }
+
+  story(scene: DialogueScene): void {
+    if (this.scenes.has(scene)) return;
+    this.scenes.add(scene);
+    const lines = dialogueLines(scene);
+    if (scene === 'greeting') this.playback.enqueue(lines, this.item.object);
+    else
+      this.playback.enqueue(
+        this.taken ? lines : lines.filter((line) => line.speaker === 'Gracz'),
+      );
   }
 
   use(): void {
@@ -56,10 +79,12 @@ export class SchoolRadio {
     this.item.object.userData.mounted = true;
     this.world.invalidateSolids();
     this.taken = true;
+    this.story('pickup');
+    this.repeat();
   }
 
   repeat(): void {
-    if (this.cue) void this.audio.playRadio(this.cue);
+    if (this.taken && this.cue) this.playback.setGuide(guidanceLine(this.cue));
   }
 
   update(
@@ -67,11 +92,14 @@ export class SchoolRadio {
     head: THREE.Vector3,
     floor: number,
     mount: THREE.Object3D,
+    elapsed: number,
+    moving: boolean,
+    phoneShown: boolean,
   ): void {
-    this.item.object.visible = !['morning', 'blackout'].includes(run.phase);
-    if (!this.taken) return;
+    this.item.object.visible =
+      !['morning', 'blackout'].includes(run.phase) && !(this.taken && phoneShown);
     const radio = this.item.object;
-    if (radio.parent !== mount) {
+    if (this.taken && radio.parent !== mount) {
       mount.add(radio);
       if (mount instanceof THREE.Camera) {
         radio.position.set(-0.38, -0.3, -0.59);
@@ -95,14 +123,33 @@ export class SchoolRadio {
         basement && close(16, 37.59, 2.7) && this.world.zoneContains('GeneratorRoom', at),
       office: ground && at.x > 31.7 && close(33.83, 10.29, 2.5),
     });
-    if (cue === this.cue) return;
-    this.cue = cue;
-    this.repeat();
+    if (run.phase === 'night') this.story('greeting');
+    if (cue !== this.cue) {
+      this.cue = cue;
+      this.asideAfter = Math.max(this.asideAfter, elapsed + 8);
+      if (cue === 'descend') this.story('stairs');
+      if (cue === 'fuel') this.story('generator');
+      if (cue === 'return' || cue === 'terminal') this.story('powered');
+      this.repeat();
+    }
+    if (moving && this.taken && this.playback.idle && elapsed >= this.asideAfter) {
+      const asides: DialogueScene[] = ['who', 'why'];
+      if (this.scenes.has('ghost')) asides.push('monster');
+      const aside = asides.find((scene) => !this.scenes.has(scene));
+      if (aside) {
+        this.story(aside);
+        this.asideAfter = elapsed + 14;
+      }
+    }
+    this.playback.update(elapsed);
   }
 
   reset(): void {
     this.taken = false;
     this.cue = null;
     this.guidance = new RadioGuidance();
+    this.scenes.clear();
+    this.asideAfter = 0;
+    this.playback = new DialoguePlayback(this.audio);
   }
 }

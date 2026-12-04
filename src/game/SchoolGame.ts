@@ -48,6 +48,7 @@ export class SchoolGame {
   private morningBellPlayed = false;
   private doorClosed: THREE.Quaternion;
   private serviceOpen: THREE.Quaternion;
+  private serviceTarget: THREE.Quaternion;
   private head = new THREE.Vector3();
   private readonly avatar: PlayerAvatar;
 
@@ -93,6 +94,7 @@ export class SchoolGame {
     );
     this.doorClosed = world.ref('ExitHinge').quaternion.clone();
     this.serviceOpen = world.ref('StairHinge').quaternion.clone();
+    this.serviceTarget = this.serviceOpen.clone();
     this.actions = new PlayerActions(this);
     this.scares = new SchoolScares(this);
     this.desktop = new DesktopInput(this.player.camera, canvas, {
@@ -238,7 +240,7 @@ export class SchoolGame {
           );
         break;
       case 'serviceDoor':
-        this.world.ref('StairHinge').quaternion.copy(this.serviceOpen);
+        this.serviceTarget.copy(this.serviceOpen);
         void this.audio.play('door', item.position, 0.5);
         break;
     }
@@ -257,11 +259,10 @@ export class SchoolGame {
     this.world.beginFrame();
     const running = this.running;
     this.vr.update();
-    this.hud.setMenu(running, this.vr.active, this.elapsed > 0);
+    const input = this.vr.active ? this.vr.movement : this.desktop.movement;
     if (running) {
       this.elapsed += dt;
       this.desktop.update(dt, this.player.camera);
-      const input = this.vr.active ? this.vr.movement : this.desktop.movement;
       if (this.player.seated && this.run.phase === 'night' && input.lengthSq() > 0.01)
         this.cutscene.stand(this.vr.active);
       this.player.update(
@@ -296,13 +297,30 @@ export class SchoolGame {
       this.vr.active,
       this.phoneAvailable,
     );
+    this.hud.setMenu(
+      running,
+      this.vr.active,
+      this.elapsed > 0,
+      this.phone.inView && this.phone.viewingCameras,
+    );
     this.updateDoors(dt);
+    this.world.updateSwingDoors(
+      this.player.root.position,
+      dt,
+      this.run.phase === 'morning' || this.run.doorOpen,
+    );
     this.generator.update(this.elapsed, running ? dt : 0);
     const view = this.vr.active ? this.renderer.xr.getCamera() : this.player.camera;
     if (this.vr.active) this.head.setFromMatrixPosition(view.matrixWorld);
     else this.player.camera.getWorldPosition(this.head);
     this.avatar.update(running ? dt : 0, this.head, view.matrixWorld);
-    this.lights.update(this.run, this.head, this.elapsed, running ? dt : 0);
+    this.lights.update(
+      this.run,
+      this.head,
+      view.matrixWorld,
+      this.elapsed,
+      running ? dt : 0,
+    );
     this.audio.update(this.run, !running);
     if (running)
       this.radio.update(
@@ -310,12 +328,17 @@ export class SchoolGame {
         this.head,
         this.player.root.position.y,
         this.vr.active ? this.vr.grips[0] : this.player.camera,
+        this.elapsed,
+        input.lengthSq() > 0.01 && !this.player.seated && this.run.phase !== 'complete',
+        this.phone.inView,
       );
     this.hud.update(
       this.run,
       running ? this.actions.prompt() : '',
       running && this.elapsed < this.noteUntil ? this.note : '',
-      this.radio.message,
+      this.radio.routeObjective,
+      running ? this.radio.subtitle : null,
+      this.radio.taken,
     );
   }
 
@@ -328,10 +351,21 @@ export class SchoolGame {
         this.run.phase !== 'morning',
         this.phone.liveChannel,
         this.world.item('phone').object,
+        (position) => this.lights.lightView(this.run.powered, position),
       );
   }
 
+  closeServiceDoor(): void {
+    const rotation = new THREE.Euler().setFromQuaternion(this.serviceOpen);
+    rotation.y = -Math.PI / 2;
+    this.serviceTarget.setFromEuler(rotation);
+  }
+
   private updateDoors(dt: number): void {
+    const service = this.world.ref('StairHinge');
+    service.quaternion.slerp(this.serviceTarget, 1 - Math.exp(-9 * dt));
+    service.updateWorldMatrix(true, true);
+    if (this.world.hasAuthoredExit) return;
     const target = this.doorClosed.clone();
     if (this.run.phase === 'morning' || this.run.doorOpen)
       target.multiply(
@@ -348,6 +382,7 @@ export class SchoolGame {
   reset(): void {
     this.grabs.restoreParents();
     this.world.reset();
+    this.serviceTarget.copy(this.serviceOpen);
     this.player.reset(this.vr.active);
     this.run = new SchoolRun();
     this.phone.reset();

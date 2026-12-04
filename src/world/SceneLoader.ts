@@ -15,6 +15,7 @@ export interface LoadedScene {
   labels: Map<string, WorldLabel>;
   characters: { node: SceneNode; object: THREE.Object3D; clips: THREE.AnimationClip[] }[];
   lights: Map<string, THREE.Light>;
+  equipment?: Map<string, THREE.Group>;
 }
 
 async function readJson<T>(url: string): Promise<T> {
@@ -55,6 +56,12 @@ export async function loadScene(
   const characters: LoadedScene['characters'] = [];
   const gltfLoader = new GLTFLoader();
   const characterModels = new Map<string, GLTF>();
+  const equipment = new Map<string, THREE.Group>(
+    await Promise.all(Object.entries(data.equipmentModels ?? {}).map(async ([kind, path]) => {
+      const model = await gltfLoader.loadAsync('/assets/' + path);
+      return [kind, model.scene] as const;
+    })),
+  );
   onProgress('Wczytywanie postaci i sześciu klipów animacji…');
   for (const path of ['characters/male.glb', 'characters/female.glb']) {
     characterModels.set(path, await gltfLoader.loadAsync('/assets/' + path));
@@ -158,7 +165,7 @@ export async function loadScene(
   }
   root.updateMatrixWorld(true);
   onProgress('Szkoła gotowa.');
-  return { data, root, objects, colliders, labels, characters, lights };
+  return { data, root, objects, colliders, labels, characters, lights, equipment };
 }
 
 export function readGeometry(

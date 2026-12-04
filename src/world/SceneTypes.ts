@@ -24,6 +24,8 @@ export interface MaterialData {
 }
 export interface SceneNode {
   classroomDoor?: boolean;
+  swingAngle?: number;
+  exitLeaf?: boolean;
   id: string;
   name: string;
   parent: string;
@@ -83,6 +85,15 @@ export interface CampusData {
   director: Record<string, string | string[] | number>;
   items: ItemData[];
   actors: string[];
+  securityCameras?: {
+    name: string;
+    position: VectorData;
+    rotation: QuaternionData;
+    fov: number;
+    floor: number;
+  }[];
+  floorMaps?: [number, number, number, number][][];
+  equipmentModels?: Partial<Record<'radio' | 'flashlight', string>>;
   audio: Record<string, string>;
   report: {
     missingAssets: string[];
