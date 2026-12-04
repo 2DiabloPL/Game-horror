@@ -43,6 +43,7 @@ export class DesktopInput {
       this.pause();
     });
     window.addEventListener('keydown', (event) => {
+      if (!this.active) return;
       if (
         [
           'KeyW',
