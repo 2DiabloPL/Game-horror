@@ -50,6 +50,7 @@ async function start(): Promise<void> {
       pulls: game.run.readyPulls,
       phoneRead: game.run.phoneRead,
       phoneVisible: world.item('phone').object.visible,
+      phoneChannel: game.phone.liveChannel,
       radioCue: game.radio.cue,
       radioSpeaking: game.audio.radioSpeaking,
       cameraChannel: game.monitoring.channel,
