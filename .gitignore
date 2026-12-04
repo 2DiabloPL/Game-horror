@@ -1,0 +1,11 @@
+﻿node_modules/
+dist/
+.playwright-cli/
+__pycache__/
+tools/cache/
+
+# Nested duplicate project bundled in the source archive
+/Game-horrorvr/
+
+# Blender backup files
+*.blend[0-9]*

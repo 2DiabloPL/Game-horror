@@ -1,0 +1,1 @@
+﻿import *as T from'three';import{schoolFixture}from'../src/game/SchoolFixture';import{PlayerMovement}from'../src/player/PlayerMovement';const w=schoolFixture(),m=new PlayerMovement(w);for(const x of[30,31,32,32.4,33,33.6,34,34.5,35,35.3,35.5,36,37,37.4])console.log(x,m.groundHeight(new T.Vector3(x,3.34,1.2)));

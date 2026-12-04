@@ -1,0 +1,1444 @@
+[
+  {
+    "name": "BL Floor",
+    "collections": [
+      "Basement L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      46.12803649902344,
+      0.3199998438358307
+    ]
+  },
+  {
+    "name": "BL Roof",
+    "collections": [
+      "Basement L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90425109863281,
+      46.12763977050781,
+      0.32019710540771484
+    ]
+  },
+  {
+    "name": "BL Walls",
+    "collections": [
+      "Basement L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90824890136719,
+      46.12942886352539,
+      2.7209200859069824
+    ]
+  },
+  {
+    "name": "Boisko",
+    "collections": [
+      "Courtyard"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      28.354755401611328,
+      50.34429168701172,
+      0.45624852180480957
+    ]
+  },
+  {
+    "name": "BR Floor",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      46.12803649902344,
+      0.31999969482421875
+    ]
+  },
+  {
+    "name": "BR Roof",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.9210433959961,
+      46.12803649902344,
+      0.3203197419643402
+    ]
+  },
+  {
+    "name": "BR Walls",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90685272216797,
+      46.13024139404297,
+      2.720153570175171
+    ]
+  },
+  {
+    "name": "Chair Body",
+    "collections": [
+      "Teachers Chair"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      10.199843406677246,
+      9.732006072998047,
+      33.50945281982422
+    ]
+  },
+  {
+    "name": "Connector Floor",
+    "collections": [
+      "Connector"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.623196601867676,
+      13.853671073913574,
+      0.31999972462654114
+    ]
+  },
+  {
+    "name": "Connector OutRoof",
+    "collections": [
+      "Connector"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      11.00000286102295,
+      106.54084777832031,
+      5.506746768951416
+    ]
+  },
+  {
+    "name": "Connector Roof",
+    "collections": [
+      "Connector"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.614810943603516,
+      13.83896541595459,
+      0.31999972462654114
+    ]
+  },
+  {
+    "name": "Connector Walls",
+    "collections": [
+      "Connector"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.607965469360352,
+      13.843233108520508,
+      3.2100000381469727
+    ]
+  },
+  {
+    "name": "Connector Windows",
+    "collections": [
+      "Connector"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.452690124511719,
+      10.600000381469727,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "Court Floor",
+    "collections": [
+      "Gym"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.537271499633789,
+      50.22641372680664,
+      0.3200042247772217
+    ]
+  },
+  {
+    "name": "Court Outer Roof",
+    "collections": [
+      "Gym"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      11.0,
+      50.599998474121094,
+      5.506746768951416
+    ]
+  },
+  {
+    "name": "Court Roof",
+    "collections": [
+      "Gym"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.53759765625,
+      50.22641372680664,
+      0.3200041949748993
+    ]
+  },
+  {
+    "name": "Court Walls",
+    "collections": [
+      "Gym"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.537437438964844,
+      50.22669219970703,
+      5.5
+    ]
+  },
+  {
+    "name": "Courtyard Paths",
+    "collections": [
+      "Courtyard"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      52.28654861450195,
+      62.63578796386719,
+      0.7660824060440063
+    ]
+  },
+  {
+    "name": "Cylinder",
+    "collections": [
+      "Fuel Tank"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      2.0999999046325684,
+      2.0999999046325684,
+      2.5500001907348633
+    ]
+  },
+  {
+    "name": "Drawer 1",
+    "collections": [
+      "Teachers Desk"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.6000000238418579,
+      0.6412206292152405,
+      0.12000000476837158
+    ]
+  },
+  {
+    "name": "Drawer 2",
+    "collections": [
+      "Teachers Desk"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.6000000238418579,
+      0.6412206292152405,
+      0.12000000476837158
+    ]
+  },
+  {
+    "name": "Drawer 3",
+    "collections": [
+      "Teachers Desk"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.6000000238418579,
+      0.6412206292152405,
+      0.12000000476837158
+    ]
+  },
+  {
+    "name": "Entrance Floor",
+    "collections": [
+      "Entrance"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      11.545924186706543,
+      13.853669166564941,
+      1.999999761581421
+    ]
+  },
+  {
+    "name": "F0L Floor",
+    "collections": [
+      "F0L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90298461914062,
+      46.12723159790039,
+      0.3199997842311859
+    ]
+  },
+  {
+    "name": "F0L Roof",
+    "collections": [
+      "F0L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.92134857177734,
+      46.12995910644531,
+      0.3200000524520874
+    ]
+  },
+  {
+    "name": "F0L Walls",
+    "collections": [
+      "F0L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90238952636719,
+      46.12714385986328,
+      3.2100000381469727
+    ]
+  },
+  {
+    "name": "F0L Windows",
+    "collections": [
+      "F0L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      62.68305969238281,
+      45.380496978759766,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "F0R Floor",
+    "collections": [
+      "F0R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90264892578125,
+      46.127071380615234,
+      0.3199998140335083
+    ]
+  },
+  {
+    "name": "F0R Roof",
+    "collections": [
+      "F0R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.9210433959961,
+      46.12803649902344,
+      0.3203197419643402
+    ]
+  },
+  {
+    "name": "F0R Walls",
+    "collections": [
+      "F0R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90286254882812,
+      46.12714385986328,
+      3.2100002765655518
+    ]
+  },
+  {
+    "name": "F0R Windows",
+    "collections": [
+      "F0R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.26109313964844,
+      45.17219161987305,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "F1L Floor",
+    "collections": [
+      "F1L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.91973876953125,
+      46.12106704711914,
+      0.3200000822544098
+    ]
+  },
+  {
+    "name": "F1L Roof",
+    "collections": [
+      "F1L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      46.12803649902344,
+      0.31999969482421875
+    ]
+  },
+  {
+    "name": "F1L Walls",
+    "collections": [
+      "F1L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90238952636719,
+      46.12714385986328,
+      3.2100000381469727
+    ]
+  },
+  {
+    "name": "F1L Windows",
+    "collections": [
+      "F1L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.26109313964844,
+      45.380496978759766,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "F1R Floor",
+    "collections": [
+      "F1R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.92008972167969,
+      46.12111282348633,
+      0.3199998736381531
+    ]
+  },
+  {
+    "name": "F1R Roof",
+    "collections": [
+      "F1R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      46.12803649902344,
+      0.3199998736381531
+    ]
+  },
+  {
+    "name": "F1R Walls",
+    "collections": [
+      "F1R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90286254882812,
+      46.12714385986328,
+      3.2100002765655518
+    ]
+  },
+  {
+    "name": "F1R Windows",
+    "collections": [
+      "F1R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.26109313964844,
+      45.17219161987305,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "F2L Floor",
+    "collections": [
+      "F2L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.89867401123047,
+      10.416872024536133,
+      0.31999969482421875
+    ]
+  },
+  {
+    "name": "F2l OutRoof",
+    "collections": [
+      "F2L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      11.000006675720215,
+      65.48046112060547,
+      5.506814002990723
+    ]
+  },
+  {
+    "name": "F2L Roof",
+    "collections": [
+      "F2L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      10.416872024536133,
+      0.31999969482421875
+    ]
+  },
+  {
+    "name": "F2L Walls",
+    "collections": [
+      "F2L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90196990966797,
+      10.42280387878418,
+      3.2100000381469727
+    ]
+  },
+  {
+    "name": "F2L Windows",
+    "collections": [
+      "F2L"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.26109313964844,
+      10.452690124511719,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "F2R Floor",
+    "collections": [
+      "F2R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.89867401123047,
+      10.416872024536133,
+      0.32000109553337097
+    ]
+  },
+  {
+    "name": "F2R OutRoof",
+    "collections": [
+      "F2R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      11.000006675720215,
+      65.48046112060547,
+      5.506814002990723
+    ]
+  },
+  {
+    "name": "F2R Roof",
+    "collections": [
+      "F2R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90887451171875,
+      10.416872024536133,
+      0.31999969482421875
+    ]
+  },
+  {
+    "name": "F2R Walls",
+    "collections": [
+      "F2R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.90196990966797,
+      10.42280387878418,
+      3.2100000381469727
+    ]
+  },
+  {
+    "name": "F2R Windows",
+    "collections": [
+      "F2R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      64.26109313964844,
+      10.452690124511719,
+      2.200000047683716
+    ]
+  },
+  {
+    "name": "Flashlight Body",
+    "collections": [
+      "Flashlight"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      7.139589309692383,
+      18.1746826171875,
+      4.032602787017822
+    ]
+  },
+  {
+    "name": "FlyWheel",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      1.4579998254776,
+      1.4579998254776,
+      1.7495999336242676
+    ]
+  },
+  {
+    "name": "Fuel Input",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.29159995913505554,
+      0.29159995913505554,
+      0.14579997956752777
+    ]
+  },
+  {
+    "name": "Fuel Output",
+    "collections": [
+      "Fuel Tank"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.29159995913505554,
+      0.29159995913505554,
+      0.14579997956752777
+    ]
+  },
+  {
+    "name": "Generator Body",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      7.230471611022949,
+      3.0233957767486572,
+      2.7180399894714355
+    ]
+  },
+  {
+    "name": "Generator Lever",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.22963501513004303,
+      0.07290001213550568,
+      0.10934998095035553
+    ]
+  },
+  {
+    "name": "Grass",
+    "collections": [
+      "Courtyard"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      42.8189582824707,
+      62.80770492553711,
+      0.3999999761581421
+    ]
+  },
+  {
+    "name": "Gym Windows",
+    "collections": [
+      "Gym"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      10.461679458618164,
+      41.39999771118164,
+      3.3000001907348633
+    ]
+  },
+  {
+    "name": "Human For Scale",
+    "collections": [
+      "Scene Collection"
+    ],
+    "hide": true,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.550000011920929,
+      0.30000001192092896,
+      1.75
+    ]
+  },
+  {
+    "name": "Lever Arm",
+    "collections": [
+      "Big Lever"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      6.299999237060547,
+      2.0,
+      4.2857136726379395
+    ]
+  },
+  {
+    "name": "Lever Body",
+    "collections": [
+      "Big Lever"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      2.142910957336426,
+      2.222222328186035,
+      2.127659797668457
+    ]
+  },
+  {
+    "name": "LIGHTS AND DOODADS HERE",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8747999668121338,
+      0.14580002427101135,
+      0.4373999834060669
+    ]
+  },
+  {
+    "name": "Pillar Back",
+    "collections": [
+      "Entrance"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      1.0,
+      1.0,
+      3.62583589553833
+    ]
+  },
+  {
+    "name": "Pillar Front",
+    "collections": [
+      "Entrance"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      2.0,
+      1.2000000476837158,
+      5.528846740722656
+    ]
+  },
+  {
+    "name": "Pillar Mid",
+    "collections": [
+      "Entrance"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      1.0,
+      1.0,
+      3.62583589553833
+    ]
+  },
+  {
+    "name": "Piston 1",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.5831999182701111,
+      0.5831999182701111,
+      0.36449992656707764
+    ]
+  },
+  {
+    "name": "Piston 2",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.5831999182701111,
+      0.5831999182701111,
+      0.36449992656707764
+    ]
+  },
+  {
+    "name": "Piston 3",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.5831999182701111,
+      0.5832000374794006,
+      0.3644999861717224
+    ]
+  },
+  {
+    "name": "Piston 4",
+    "collections": [
+      "Generator"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.5832000970840454,
+      0.5832000374794006,
+      0.3644999861717224
+    ]
+  },
+  {
+    "name": "PUT BIG DOOR HERE",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      2.0,
+      2.799999952316284,
+      2.799999952316284
+    ]
+  },
+  {
+    "name": "PUT LIGHT HERE",
+    "collections": [
+      "Flashlight"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      1.9999988079071045,
+      1.9999992847442627,
+      2.0
+    ]
+  },
+  {
+    "name": "PUT MINIGAMES HERE",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      8.343464851379395,
+      0.7303583025932312,
+      2.1039252281188965
+    ]
+  },
+  {
+    "name": "PUT STAIRS HERE.002",
+    "collections": [
+      "Basement L"
+    ],
+    "hide": true,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      53.821285247802734,
+      19.190828323364258,
+      54.04014587402344
+    ]
+  },
+  {
+    "name": "Radio",
+    "collections": [
+      "Radio"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.2199999988079071,
+      0.11125001311302185,
+      0.7700001001358032
+    ]
+  },
+  {
+    "name": "Railing Bottom",
+    "collections": [
+      "Entrance"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      2.8000001907348633,
+      14.63499927520752,
+      2.0999999046325684
+    ]
+  },
+  {
+    "name": "Shelf.001",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.002",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.003",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.004",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.005",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.006",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.007",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.008",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.009",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.010",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.011",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.012",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.013",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.014",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.015",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.016",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.017",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.018",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.019",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.020",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.021",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.022",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.023",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.024",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.025",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Shelf.026",
+    "collections": [
+      "Basement R"
+    ],
+    "hide": false,
+    "visible": true,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8600000143051147,
+      2.059999942779541,
+      2.0
+    ]
+  },
+  {
+    "name": "Student Chair",
+    "collections": [
+      "Student Chair"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      0.8377463817596436,
+      1.225924015045166,
+      0.7100000381469727
+    ]
+  },
+  {
+    "name": "Student Desk",
+    "collections": [
+      "Student Desk"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      175.66116333007812,
+      69.81465911865234,
+      133.68499755859375
+    ]
+  },
+  {
+    "name": "Teachers Desk",
+    "collections": [
+      "Teachers Desk"
+    ],
+    "hide": false,
+    "visible": false,
+    "modifiers": [],
+    "evaldimensions": [
+      88.5318374633789,
+      3.255596160888672,
+      4.62612247467041
+    ]
+  }
+]

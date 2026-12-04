@@ -1,0 +1,38 @@
+[
+  {
+    "file": "hallway.wav",
+    "title": "AMB_School_Hallway_001.wav",
+    "author": "conleec",
+    "page": "https://freesound.org/people/conleec/sounds/159740/",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "189c1f44fd6120fae438b6301584e8e0b6c40d91f30b73736f4aa27d4763ae32",
+    "sourceFormat": "public high-quality MP3 preview",
+    "excerptSeconds": [
+      10,
+      70
+    ],
+    "loopCrossfadeSeconds": 1.5,
+    "duration": 58.5,
+    "rms": 0.05196821116419882,
+    "peak": 0.1799986478519183
+  },
+  {
+    "file": "school-room.wav",
+    "title": "SCHOOL CLASSROOM AMBIENCE",
+    "author": "Elenalostale",
+    "page": "https://freesound.org/people/Elenalostale/sounds/648659/",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceSha256": "bdb5a2e1b40bdcec49cf7c3752c186e355e58499ec7d0578022da599d9291bf8",
+    "sourceFormat": "public high-quality MP3 preview",
+    "excerptSeconds": [
+      10,
+      70
+    ],
+    "loopCrossfadeSeconds": 1.5,
+    "duration": 58.5,
+    "rms": 0.027370921798184355,
+    "peak": 0.13999999958387055
+  }
+]
