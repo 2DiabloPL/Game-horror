@@ -64,5 +64,9 @@ export function dialogueLines(scene: DialogueScene): VoiceLine[] {
 }
 
 export function guidanceLine(cue: RadioCue): VoiceLine {
-  return { speaker: 'TK', text: radioMessages[cue], file: `audio/radio/${cue}.wav` };
+  return {
+    speaker: 'TK',
+    text: radioMessages[cue],
+    file: `audio/radio/${cue}.wav`,
+  };
 }

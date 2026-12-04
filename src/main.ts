@@ -21,8 +21,8 @@ async function start(): Promise<void> {
   const world = new SchoolWorld(loaded);
   const game = new SchoolGame(world, scene, renderer, canvas);
   const menuCamera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.05, 80);
-  menuCamera.position.set(29.55, 4.72, 29.3);
-  menuCamera.lookAt(29.1, 4.48, 15.2);
+  menuCamera.position.set(48, 10, 20);
+  menuCamera.lookAt(15, 5, 0);
   const updateMenuCamera = () => {
     const offset = innerWidth > 640 ? -innerWidth * 0.2 : 0;
     menuCamera.setViewOffset(innerWidth, innerHeight, offset, 0, innerWidth, innerHeight);
@@ -57,7 +57,7 @@ async function start(): Promise<void> {
     get: () => ({
       frames,
       phase: game.run.phase,
-      fuel: game.run.fuel,
+      fuelHoseConnected: game.run.fuelHoseConnected,
       wires: game.run.wireCount,
       feeds: game.run.feedCount,
       pulls: game.run.readyPulls,

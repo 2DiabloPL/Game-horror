@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-
-test('entrance walls and columns share the facade plaster material', () => {
-  const campus = JSON.parse(readFileSync('public/assets/school-campus.json', 'utf8'));
-  const oldPlaster = new Set(['blend:Outside Wall', 'blend:Podcień • tynk mineralny', 'blend:Tynk piaskowoszary', 'blend:Skrzydła • tynk piaskowoszary']);
-  for (const name of ['F0L Walls', 'F0R Walls', 'Pillar Back', 'Pillar Front', 'Pillar Mid']) {
-    const n = campus.nodes.find((n: { name: string }) => n.name === 'School Assets / ' + name);
-    const g = campus.geometries[n.geometry];
-    assert.ok(g.uv, name);
-    for (const group of g.groups) assert.ok(!oldPlaster.has(n.materials[group.materialIndex]), name);
+const c = JSON.parse(readFileSync('public/assets/school-campus.json', 'utf8'));
+test('facades use the source materials and packed textures', () => {
+  for (const name of [
+    'F0L Walls',
+    'F0R Walls',
+    'Pillar Back',
+    'Pillar Front',
+    'Pillar Mid',
+  ]) {
+    const n = c.nodes.find((n: any) => n.name === 'School Assets / ' + name);
+    assert.ok(c.geometries[n.geometry].uv);
+    for (const m of n.materials) assert.ok(m.startsWith('source:'));
   }
+});
+test('unlit source materials do not emit white light', () => {
+  for (const [key, m] of Object.entries(c.materials) as [string, any][])
+    if (key.startsWith('source:') && m.name !== 'Lamp')
+      assert.deepEqual(m.emissive, [0, 0, 0], m.name);
 });

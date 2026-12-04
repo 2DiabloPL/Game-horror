@@ -23,6 +23,15 @@ export interface MaterialData {
   transparent: boolean;
 }
 export interface SceneNode {
+  slidingDoor?: {
+    pivot: string;
+    translation: VectorData;
+    approach: VectorData;
+    angle: number;
+    range: number;
+    slideDuration: number;
+    turnDuration: number;
+  };
   classroomDoor?: boolean;
   swingAngle?: number;
   exitLeaf?: boolean;
@@ -104,6 +113,7 @@ export interface CampusData {
       units: string;
       glb: string;
       floors: number[];
+      appliedAnnotationIds?: string[];
     };
   };
 }

@@ -10,6 +10,8 @@ const run = promisify(execFile);
 function blenderExecutable(): string {
   if (process.env.BLENDER_EXECUTABLE) return process.env.BLENDER_EXECUTABLE;
   const windowsDefault = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
+  const bundled = resolve('../.blender-5.2/blender-5.2.5-windows-x64/blender.exe');
+  if (existsSync(bundled)) return bundled;
   return process.platform === 'win32' && existsSync(windowsDefault)
     ? windowsDefault
     : 'blender';
@@ -19,14 +21,18 @@ async function syncSchoolModel(root: string): Promise<boolean> {
   const source = resolve(root, 'sources/school/School Assets.blend');
   const campus = resolve(root, 'public/assets/school-campus.json');
   const geometry = resolve(root, 'public/assets/school-geometry.bin');
-  const glb = resolve(root, 'public/assets/buildings/school-assets.glb');
+
   if (!existsSync(source)) throw new Error(`Brak modelu szkoły: ${source}`);
 
-  const systems = resolve(root, 'sources/school/School Systems.blend');
+  const systems = resolve(root, 'sources/school/gameplay.json');
   const fingerprint = createHash('sha256').update(readFileSync(source));
-  if (existsSync(systems)) fingerprint.update(readFileSync(systems));
+
+  fingerprint.update(readFileSync(systems));
+  fingerprint.update(readFileSync(resolve(root, 'tools/school_export.py')));
+  const locations = resolve(root, 'dev-notes/locations.json');
+  if (existsSync(locations)) fingerprint.update(readFileSync(locations));
   const hash = fingerprint.digest('hex');
-  if (existsSync(campus) && existsSync(geometry) && existsSync(glb)) {
+  if (existsSync(campus) && existsSync(geometry)) {
     try {
       const data = JSON.parse(readFileSync(campus, 'utf8'));
       if (data.report?.building?.sha256 === hash) return false;
@@ -46,16 +52,23 @@ async function syncSchoolModel(root: string): Promise<boolean> {
         '--python-exit-code',
         '1',
         '--python',
-        resolve(root, 'tools/export_school_blend.py'),
+        resolve(root, 'tools/school_export.py'),
       ],
       { cwd: root, timeout: 600_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
     );
-    const summary = stdout.split(/\r?\n/).find((line) => line.startsWith('SCHOOL_EXPORTED'));
+    const summary = stdout
+      .split(/\r?\n/)
+      .find((line) => line.startsWith('SCHOOL_EXPORTED'));
     if (summary) console.log(summary);
   } catch (error) {
     const failure = error as Error & { stdout?: string; stderr?: string };
-    const details = [failure.stderr, failure.stdout].filter(Boolean).join('\n').slice(-4000);
-    throw new Error(`Nie udało się wyeksportować modelu szkoły: ${details || failure.message}`);
+    const details = [failure.stderr, failure.stdout]
+      .filter(Boolean)
+      .join('\n')
+      .slice(-4000);
+    throw new Error(
+      `Nie udało się wyeksportować modelu szkoły: ${details || failure.message}`,
+    );
   }
   const exported = JSON.parse(readFileSync(campus, 'utf8'));
   if (exported.report?.building?.sha256 !== hash)
@@ -76,12 +89,18 @@ export function schoolModelPlugin(): Plugin {
     async configureServer(server) {
       const source = resolve(server.config.root, 'sources/school/School Assets.blend');
       await syncSchoolModel(server.config.root);
-      const systems = resolve(server.config.root, 'sources/school/School Systems.blend');
-      server.watcher.add([source, systems]);
+      const systems = resolve(server.config.root, 'sources/school/gameplay.json');
+      const exporter = resolve(server.config.root, 'tools/school_export.py');
+      server.watcher.add([source, systems, exporter]);
       let timer: ReturnType<typeof setTimeout> | undefined;
       let pending = Promise.resolve();
       server.watcher.on('all', (event, changed) => {
-        if (resolve(changed) !== source && resolve(changed) !== systems) return;
+        if (
+          resolve(changed) !== source &&
+          resolve(changed) !== systems &&
+          resolve(changed) !== exporter
+        )
+          return;
         if (!['add', 'change', 'unlink'].includes(event)) return;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {

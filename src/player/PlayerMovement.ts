@@ -13,6 +13,20 @@ export class PlayerMovement {
   constructor(private world: SchoolWorld) {}
 
   move(direction: THREE.Vector3, dt: number, headOffset = new THREE.Vector3()): void {
+    // Bound each collision step so sprinting still follows short stair treads.
+    const steps = Math.max(
+      1,
+      Math.ceil((direction.length() * dt) / 0.1),
+      Math.ceil(dt / (1 / 60)),
+    );
+    for (let i = 0; i < steps; i++) this.moveStep(direction, dt / steps, headOffset);
+  }
+
+  private moveStep(
+    direction: THREE.Vector3,
+    dt: number,
+    headOffset: THREE.Vector3,
+  ): void {
     const solids = this.world.activeSolids();
     const distance = direction.length() * dt;
     if (distance > 0) {
@@ -113,7 +127,22 @@ export class PlayerMovement {
         .add(new THREE.Vector3(0, height, 0));
       this.ray.set(origin, direction);
       const hit = this.ray.intersectObjects(solids, false)[0];
-      if (hit) return false;
+      if (hit) {
+        if (!this.jumping && height === this.stepHeight + 0.02) {
+          const floor = this.groundHeight(
+            this.position.clone().add(headOffset).add(delta),
+            solids,
+          );
+          this.ray.far = delta.length() + this.radius;
+          if (
+            floor !== null &&
+            floor > this.position.y + 0.01 &&
+            floor <= this.position.y + this.stepHeight
+          )
+            continue;
+        }
+        return false;
+      }
     }
     return true;
   }
