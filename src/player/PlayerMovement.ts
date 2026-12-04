@@ -113,14 +113,7 @@ export class PlayerMovement {
         .add(new THREE.Vector3(0, height, 0));
       this.ray.set(origin, direction);
       const hit = this.ray.intersectObjects(solids, false)[0];
-      if (hit) {
-        const hinge = hit.object.userData.colliderOwner?.parent;
-        if (hinge?.userData.classroomDoor && hinge.rotation.y === 0) {
-          hinge.rotation.y = Math.PI / 2;
-          hinge.updateWorldMatrix(true, true);
-        }
-        return false;
-      }
+      if (hit) return false;
     }
     return true;
   }
