@@ -7,6 +7,10 @@ import type { Plugin, ResolvedConfig } from 'vite';
 
 const run = promisify(execFile);
 
+function readNormalizedText(path: string): string {
+  return readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+}
+
 function blenderExecutable(): string {
   if (process.env.BLENDER_EXECUTABLE) return process.env.BLENDER_EXECUTABLE;
   const windowsDefault = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
@@ -27,10 +31,10 @@ async function syncSchoolModel(root: string): Promise<boolean> {
   const systems = resolve(root, 'sources/school/gameplay.json');
   const fingerprint = createHash('sha256').update(readFileSync(source));
 
-  fingerprint.update(readFileSync(systems));
-  fingerprint.update(readFileSync(resolve(root, 'tools/school_export.py')));
+  fingerprint.update(readNormalizedText(systems));
+  fingerprint.update(readNormalizedText(resolve(root, 'tools/school_export.py')));
   const locations = resolve(root, 'dev-notes/locations.json');
-  if (existsSync(locations)) fingerprint.update(readFileSync(locations));
+  if (existsSync(locations)) fingerprint.update(readNormalizedText(locations));
   const hash = fingerprint.digest('hex');
   if (existsSync(campus) && existsSync(geometry)) {
     try {
@@ -61,7 +65,12 @@ async function syncSchoolModel(root: string): Promise<boolean> {
       .find((line) => line.startsWith('SCHOOL_EXPORTED'));
     if (summary) console.log(summary);
   } catch (error) {
-    const failure = error as Error & { stdout?: string; stderr?: string };
+    const failure = error as NodeJS.ErrnoException & { stdout?: string; stderr?: string };
+    if (failure.code === 'ENOENT')
+      throw new Error(
+        'Eksport szkoły wymaga Blendera. Zainstaluj go lub ustaw BLENDER_EXECUTABLE na ścieżkę do blender.exe.',
+        { cause: error },
+      );
     const details = [failure.stderr, failure.stdout]
       .filter(Boolean)
       .join('\n')

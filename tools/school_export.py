@@ -364,7 +364,12 @@ for kind,name in [('flashlight','Flashlight Body'),('radio','Radio')]:
 used={m for n in data['nodes'] for m in n.get('materials',[]) if m}
 data['materials']={k:v for k,v in data['materials'].items() if k in used}
 data['floorMaps']=[sorted(p) for p in plans]
-data['report']=dict(missingAssets=[],building=dict(source='School Assets 6.blend',sha256=hashlib.sha256(source.read_bytes()+(ROOT/'sources/school/gameplay.json').read_bytes()+Path(__file__).read_bytes()+(notes_path.read_bytes() if notes_path.exists() else b'')).hexdigest(),meshes=list(parts),units='meters, Y-up',glb='',floors=floors,appliedAnnotationIds=annotation_ids),packedTextures=len(published),exporter='school_export.py')
+# Keep the fingerprint in sync with schoolModelPlugin.ts across Git checkouts.
+fingerprint=hashlib.sha256(source.read_bytes())
+for path in (ROOT/'sources/school/gameplay.json',Path(__file__),notes_path):
+ if path != notes_path or path.exists():
+  fingerprint.update(path.read_bytes().replace(b'\r\n',b'\n'))
+data['report']=dict(missingAssets=[],building=dict(source='School Assets 6.blend',sha256=fingerprint.hexdigest(),meshes=list(parts),units='meters, Y-up',glb='',floors=floors,appliedAnnotationIds=annotation_ids),packedTextures=len(published),exporter='school_export.py')
 (ASSETS/'school-geometry.bin').write_bytes(buffer)
 (ASSETS/'school-campus.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
 print('SCHOOL_EXPORTED',len(parts),'meshes',len(buffer),'bytes',len(published),'packed images')
