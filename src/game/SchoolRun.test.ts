@@ -33,7 +33,7 @@ test('fuel hose connects once during the generator task and is required before s
   assert.equal(ready.fuelHoseConnected, true);
 });
 
-test('generator requires four unique matching wires, both feeds and two valid pulls', () => {
+test('generator requires four unique matching wires, both feeds and one valid pull', () => {
   const run = reachGenerator();
   assert.equal(run.pull(3, 0.6), 'not-ready');
   for (let i = 0; i < 4; i++) {
@@ -51,8 +51,7 @@ test('generator requires four unique matching wires, both feeds and two valid pu
   assert.equal(run.pull(NaN, 0.5), 'ignored');
   assert.equal(run.pull(1.79, 0.6), 'ignored');
   assert.equal(run.pull(2, 0.34), 'ignored');
-  assert.equal(run.pull(1.8, 0.35), 'cough');
-  assert.equal(run.pull(2, 0.4), 'started');
+  assert.equal(run.pull(1.8, 0.35), 'started');
   assert.equal(run.phase, 'terminal');
   assert.equal(run.pull(2, 0.4), 'ignored');
 });
@@ -63,7 +62,6 @@ test('terminal requires three consecutive hits, then opening the door before lea
   run.connectFeed(0, 0);
   run.connectFeed(1, 1);
   run.connectFuelHose();
-  run.pull(2, 0.4);
   run.pull(2, 0.4);
   assert.equal(run.hack(70), true);
   assert.equal(run.hack(0), false);

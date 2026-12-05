@@ -47,6 +47,7 @@ export class SchoolGame {
   private stepAt = 0;
   private morningBellPlayed = false;
   private doorClosed: THREE.Quaternion;
+  private exitLeverHome: THREE.Quaternion;
   private serviceOpen: THREE.Quaternion;
   private serviceTarget: THREE.Quaternion;
   private head = new THREE.Vector3();
@@ -94,6 +95,7 @@ export class SchoolGame {
       (text) => this.notify(text),
     );
     this.doorClosed = world.ref('ExitHinge').quaternion.clone();
+    this.exitLeverHome = world.item('door').object.quaternion.clone();
     this.serviceOpen = world.ref('StairHinge').quaternion.clone();
     this.serviceTarget = this.serviceOpen.clone();
     this.actions = new PlayerActions(this);
@@ -234,22 +236,21 @@ export class SchoolGame {
         } else
           this.notify(
             this.run.phase === 'morning'
-              ? 'Wejście jest otwarte. Sala 204 znajduje się na parterze.'
+              ? 'Wejście jest otwarte. Sala 9 znajduje się na parterze.'
               : this.run.powered
                 ? 'Drzwi kontroluje terminal w dyżurce.'
-                : 'Rygiel nie ma zasilania. Agregat jest w piwnicy. Zejście znajduje się obok sali 204.',
+                : 'Rygiel nie ma zasilania. Agregat jest w piwnicy. Zejście znajduje się obok sali 12.',
           );
         break;
       case 'serviceDoor':
-        this.serviceTarget.copy(this.serviceOpen);
-        void this.audio.play('door', item.position, 0.5);
+        this.notify('Te drzwi s\u0105 zamkni\u0119te.');
         break;
     }
   }
 
   private toggleFlashlight(): void {
     if (!this.run.flashlightTaken) {
-      this.notify('Latarka leży przy ławce w sali 204.');
+      this.notify('Latarka leży na biurku nauczyciela w sali 9.');
       return;
     }
     this.lights.flashlightOn = !this.lights.flashlightOn;
@@ -356,6 +357,10 @@ export class SchoolGame {
   }
 
   private updateDoors(dt: number): void {
+    const exitLever = this.world.item('door').object;
+    const initialLever = this.exitLeverHome;
+    const leverTarget = initialLever.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.run.doorOpen ? 0.8 : 0));
+    exitLever.quaternion.slerp(leverTarget, 1 - Math.exp(-9 * dt));
     const service = this.world.ref('StairHinge');
     service.quaternion.slerp(this.serviceTarget, 1 - Math.exp(-9 * dt));
     service.updateWorldMatrix(true, true);

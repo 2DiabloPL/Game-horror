@@ -24,12 +24,14 @@ export class PlayerActions {
       this.drop(2);
       return;
     }
-    if (this.game.grabs.held[2]) return;
+    if (this.game.grabs.held[2]) this.drop(2);
     this.takePhone(2);
   }
 
   private takePhone(hand: number): void {
-    if (!this.game.grabs.take(this.game.world.item('phone'), hand)) return;
+    const phone = this.game.world.item('phone');
+    if (!this.game.grabs.take(phone, hand)) return;
+    phone.object.visible = true;
     this.game.run.readPhone();
     void this.game.audio.play(
       'click',
@@ -240,7 +242,7 @@ export class PlayerActions {
             !this.game.grabs.held[hand] && aim.visible && this.game.phone.aimsAt(aim),
         )
       )
-        return this.game.phone.viewingCameras
+        return this.game.run.phase === 'morning' ? 'Telefon — plan lekcji' : this.game.phone.viewingCameras
           ? 'Telefon · spust — następny widok'
           : 'Telefon · spust — otwórz kamery';
       const item =
@@ -256,7 +258,7 @@ export class PlayerActions {
     }
     const held = this.game.grabs.held[2];
     if (held?.kind === 'phone')
-      return this.game.phone.viewingCameras
+      return this.game.run.phase === 'morning' ? 'TELEFON — plan lekcji • T / Q / PPM — schowaj' : this.game.phone.viewingCameras
         ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
         : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
     if (held?.kind === 'starter') return 'DŹWIGNIA • LPM — obróć • PPM — puść';

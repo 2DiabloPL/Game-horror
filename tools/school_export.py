@@ -90,15 +90,16 @@ for obj in bpy.data.objects:
 frame=bpy.data.objects['Big Door Wall']
 for child in list(frame.children):
  child_world=child.matrix_world.copy();child.parent=None;child.matrix_world=child_world
-frame.data=frame.data.copy();frame.data.transform(frame.matrix_world);frame.matrix_world=Matrix.Identity(4)
-bm=bmesh.new();bm.from_mesh(frame.data)
+collision_frame=frame.copy();collision_frame.data=frame.data.copy();collision_frame.name='Big Door passage collision';bpy.context.scene.collection.objects.link(collision_frame)
+collision_frame.data.transform(collision_frame.matrix_world);collision_frame.matrix_world=Matrix.Identity(4)
+bm=bmesh.new();bm.from_mesh(collision_frame.data)
 limits=[(-9.3,-7.9),(36.3,37.7),(-.1,.55)]
 for axis,(low,high) in enumerate(limits):
  for value in (low,high):
   point=Vector((0,0,0));point[axis]=value;normal=Vector((0,0,0));normal[axis]=1
   bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),dist=.00001,plane_co=point,plane_no=normal)
 faces=[face for face in bm.faces if all(low-.0001<=face.calc_center_median()[axis]<=high+.0001 for axis,(low,high) in enumerate(limits))]
-bmesh.ops.delete(bm,geom=faces,context='FACES');bm.to_mesh(frame.data);bm.free();frame.data.update()
+bmesh.ops.delete(bm,geom=faces,context='FACES');bm.to_mesh(collision_frame.data);bm.free();collision_frame.data.update()
 selected=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in excluded]
 seen=set();parts={};shared={};plans=[set() for _ in range(4)]
 for mesh in {o.data for o in selected}:
@@ -155,6 +156,9 @@ for o in sorted(selected,key=lambda o:o.name):
     if len(hits)==4:plans[level].add(tuple(hits))
  shared[sharekey]=(key,mats or ['game:default'])
  ev.to_mesh_clear()
+# Preserve the original wall visually while allowing passage across its low sill.
+parts['Big Door Wall'].pop('meshCollider',None)
+parts['Big Door passage collision']['render']=False
 # Interactive doors use the authored origins as their hinges.
 exit=ref('ExitHinge');exit.update(position=[31.04166,4.606414,3.499853],rotation=[0,0,0,1],scale=[1,1,1],active=True);exit.pop('colliders',None)
 door_positions=set()
@@ -178,8 +182,10 @@ for name,n in parts.items():
 # Replace the original task generator body with source geometry, no doubled housing.
 gen=ref('GeneratorBody');gen['primitive']=None
 if 'Generator Body' in parts:
- source_gen=parts['Generator Body'];source_gen['parent']=gen['id'];source_gen['position']=[0,0,0];source_gen['rotation']=[0,0,0,1]
+ source_gen=parts['Generator Body']
  original_generator=basis@bpy.data.objects['Generator Body'].matrix_world@basis.inverted()
+ gen['parent']='1471507226';gen['position']=list(original_generator.translation);gen['rotation']=[0,0,0,1];gen['scale']=[1,1,1]
+ source_gen['parent']='1471507226';pose(source_gen,original_generator)
  for child in bpy.data.objects['Generator Body'].children_recursive:
   if child.name in parts:
    part=parts[child.name];part['parent']=source_gen['id'];part['active']=True
@@ -239,14 +245,15 @@ exit_item['id']=parts['Lever Arm.001']['id']
 exit_item['Prompt']='Otwórz drzwi dźwignią po zhakowaniu terminala'
 
 # Keep the visual body and all generator controls together, larger, with the fuel hose controls.
-generator_mark=note_position(annotation_ids[0]);generator_factor=1.8
+generator_mark=note_position(annotation_ids[0]);generator_factor=1.0
 source_bounds=[world(parts['Generator Body'])@(basis@Vector(corner)) for corner in bpy.data.objects['Generator Body'].bound_box]
 base=Vector(((min(p.x for p in source_bounds)+max(p.x for p in source_bounds))/2,min(p.y for p in source_bounds),(min(p.z for p in source_bounds)+max(p.z for p in source_bounds))/2))
-generator_transform=Matrix.Translation(generator_mark)@Matrix.Diagonal((generator_factor,generator_factor,generator_factor,1))@Matrix.Translation(-base)
+generator_transform=Matrix.Translation(base-generator_mark)
 generator_keys={str(data['director'][field]) for field in ['GeneratorBody','FuelInlet','FuelNeedle','Starter','Can','EngineAudio','EffectAudio','FuelText']}
 generator_keys.update(n['id'] for n in data['nodes'] if n['name'] in ['Fuel can workbench','SZARPAK / DWA MOCNE POCIAGNIECIA','A / AGREGAT'])
 generator_keys.update(item['id'] for item in data['items'] if item['Kind']==6 and item['Index']==0)
-for key in generator_keys:relocate(lookup[key],generator_transform)
+for key in generator_keys:
+ if key != str(data['director']['GeneratorBody']):relocate(lookup[key],generator_transform)
 
 # The source lever is the interactive starter; the old pull handle is hidden.
 lever=parts.get('Generator Lever')
@@ -257,14 +264,18 @@ if lever:
  data['director']['Starter']=lever['id']
 
 # Place the starter and gauge on the enlarged housing.
-body_points=[generator_transform@point for point in source_bounds]
+body_points=source_bounds
 body_center=Vector(((min(p.x for p in body_points)+max(p.x for p in body_points))/2,(min(p.y for p in body_points)+max(p.y for p in body_points))/2,(min(p.z for p in body_points)+max(p.z for p in body_points))/2))
 body_top=max(p.y for p in body_points);body_front=max(p.z for p in body_points)
-for field,point in [('Starter',(body_center.x+.35,body_center.y,body_front+.12)),('FuelNeedle',(body_center.x+.28,body_top+.08,body_front+.05)),('FuelText',(body_center.x,body_top+.28,body_front+.1))]:
+for field,point in [('FuelNeedle',(body_center.x+.28,body_top+.08,body_front+.05)),('FuelText',(body_center.x,body_top+.28,body_front+.1))]:
  n=ref(field);relocate(n,Matrix.Translation(Vector(point)-world(n).translation))
 socket=next(lookup[item['id']] for item in data['items'] if item['Kind']==6 and item['Socket'] and item['Index']==0)
 relocate(socket,Matrix.Translation(Vector((body_center.x+.65,body_center.y,body_front+.08))-world(socket).translation))
 
+# Remove obsolete generator signs and the old green instruction plates.
+for n in data['nodes']:
+ if n['name'] in ['SZARPAK / DWA MOCNE POCIAGNIECIA','A / AGREGAT','Generator status plate','Generator instruction plate']:
+  n['active']=False
 # The cable panel faces the marked standing position along the east wall.
 wire_mark=note_position(annotation_ids[1]);panel=next(n for n in data['nodes'] if n['name']=='Fuse box')
 panel_center=world(panel).translation.copy()
@@ -318,13 +329,12 @@ for item in data['items']:
 data['items']=[i for i in data['items'] if i['id']!=cap_item['id']]
 
 input_part=parts['Fuel Input'];input_bounds=[world(input_part)@(basis@Vector(c)) for c in bpy.data.objects['Fuel Input'].bound_box]
-input_center=Vector((body_center.x+.65,body_center.y+.25,body_front+.12))
+input_center=sum(input_bounds,Vector())/8
 input_world=world(input_part);input_axis=(input_world.to_3x3()@Vector((0,1,0))).normalized();input_rotation=input_axis.to_track_quat('Y','Z')
 inlet=ref('FuelInlet')
 for old in list(data['nodes']):
  if old['id']!=inlet['id'] and below(old,inlet['id']):old['active']=False
 inlet.update(parent='1471507226',position=list(input_center),rotation=[input_rotation.x,input_rotation.y,input_rotation.z,input_rotation.w],scale=[1,1,1],active=True,colliders=[dict(center=[0,0,0],size=[.32,.32,.32],enabled=True,trigger=False)])
-input_world=Matrix.Translation(input_center-sum(input_bounds,Vector())/8)@input_world
 input_part['parent']=inlet['id'];pose(input_part,world(inlet).inverted()@input_world)
 output_part=parts['Fuel Output'];output_bounds=[world(output_part)@(basis@Vector(c)) for c in bpy.data.objects['Fuel Output'].bound_box]
 output_center=sum(output_bounds,Vector())/8
@@ -349,8 +359,9 @@ for item in data['items']:
  if item['Kind']!=6:continue
  n=lookup[item['id']]
  if item['Index']==0:
-  point=(body_center.x+.65,body_center.y,body_front+.08) if item['Socket'] else (body_center.x+.8,.28,body_front+.7)
-  anchor=Vector((body_center.x+.9,.12,body_front+.65))
+  mark=notes.get('c1123733-7dda-4184-a8b6-abafe72c4af8',{}).get('position',[input_center.x+1,.02,input_center.z+.4])
+  point=(mark[0]+.32,mark[1]+.30,mark[2]) if item['Socket'] else (mark[0],mark[1]+.14,mark[2])
+  anchor=Vector((mark[0],mark[1]+.12,mark[2]))
  else:
   point=(wire_mark.x+.13,.52,wire_mark.z+.92) if item['Socket'] else (wire_mark.x-.72,.42,wire_mark.z+.9)
   anchor=Vector((wire_mark.x-.4,.12,wire_mark.z+.95))
