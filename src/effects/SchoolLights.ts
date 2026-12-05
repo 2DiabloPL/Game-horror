@@ -59,6 +59,18 @@ export class SchoolLights {
     1,
     1.25,
   );
+  private readonly deskLight = new THREE.PointLight('#ffe9b0', 3, 2.8, 2);
+  private readonly deskHalo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture(),
+      color: '#ffe9b0',
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    }),
+  );
   private sources: Source[];
   private rescue: THREE.Light[];
   private pool: THREE.SpotLight[] = [];
@@ -195,6 +207,11 @@ export class SchoolLights {
     this.torch.shadow.radius = 3;
     this.torch.shadow.bias = -0.0004;
     this.torch.shadow.normalBias = 0.02;
+    this.deskLight.layers.enable(4);
+    this.deskLight.visible = false;
+    this.deskHalo.visible = false;
+    this.deskHalo.scale.set(0.55, 0.55, 1);
+    scene.add(this.deskLight, this.deskHalo);
     this.environment = new Environment(world, scene);
     this.reset();
   }
@@ -225,6 +242,15 @@ export class SchoolLights {
     this.hadFlashlight = run.flashlightTaken;
     this.lampsOn = lampsOn;
     this.lightView(this.lampsOn, head);
+    const deskFlashlight = this.world.item('flashlight');
+    const deskLit = this.night && deskFlashlight.visible && !run.flashlightTaken;
+    this.deskLight.visible = deskLit;
+    this.deskHalo.visible = deskLit;
+    if (deskLit) {
+      deskFlashlight.object.getWorldPosition(this.deskLight.position);
+      this.deskLight.position.y += 0.16;
+      this.deskHalo.position.copy(this.deskLight.position);
+    }
     this.torch.visible =
       run.flashlightTaken && this.flashlightOn && elapsed >= this.forcedDarkUntil;
     if (this.torch.visible) {
@@ -458,12 +484,14 @@ export class SchoolLights {
       this.sunLight.castShadow = sun;
       this.lightView(pool, position);
       this.torch.visible = torch;
+      this.deskLight.visible = !sun && !pool && !torch;
       this.rescue.forEach((light, i) => (light.visible = rescue && i === 0));
       await renderer.compileAsync(this.scene, camera);
     }
     this.sunLight.castShadow = !this.night;
     this.lightView(false, position);
     this.torch.visible = false;
+    this.deskLight.visible = false;
     for (const light of this.rescue) light.visible = false;
   }
 
@@ -485,6 +513,8 @@ export class SchoolLights {
       this.glows[i].visible = false;
     }
     this.torch.visible = false;
+    this.deskLight.visible = false;
+    this.deskHalo.visible = false;
     for (const light of this.rescue) light.visible = false;
   }
 }
