@@ -1,22 +1,5 @@
 {
   "version": 1,
   "coordinates": "Three.js world meters; Y up; position is player feet",
-  "notes": [
-    {
-      "id": "c1123733-7dda-4184-a8b6-abafe72c4af8",
-      "text": "kabel \"Styk A\" ma być tutaj",
-      "position": [
-        18.320986308423166,
-        0.01999045324368362,
-        -45.36808282428195
-      ],
-      "rotation": [
-        -1.1400094455653198,
-        -0.5136368716582569,
-        -0.00001691678218923406
-      ],
-      "createdAt": "2026-12-05T02:37:55.746Z",
-      "updatedAt": "2026-12-05T02:38:15.436Z"
-    }
-  ]
+  "notes": []
 }

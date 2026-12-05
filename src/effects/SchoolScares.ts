@@ -6,6 +6,7 @@ export class SchoolScares {
   private ghostShown = false;
   private ghostOutageAt = -1;
   private monsterSpawned = false;
+  private classroomMonsterPlaced = false;
   private stairsScaredAt = -1;
   private heartbeatAt = 0;
   private poking = [false, false];
@@ -18,6 +19,11 @@ export class SchoolScares {
     this.handprintHome = game.world.ref('Handprint').position.clone();
   }
   update(): void {
+    if (this.game.run.powered && !this.classroomMonsterPlaced) {
+      this.classroomMonsterPlaced = true;
+      this.monsterSpawned = true;
+      this.game.monster.spawn(new THREE.Vector3(20.4355, 3.33575, -35.3984));
+    }
     const handprint = this.game.world.ref('Handprint');
     if (handprint.visible) {
       if (this.handprintAt < 0) this.handprintAt = this.game.elapsed;
@@ -171,6 +177,7 @@ export class SchoolScares {
     this.ghostShown = false;
     this.ghostOutageAt = -1;
     this.monsterSpawned = false;
+    this.classroomMonsterPlaced = false;
     this.stairsScaredAt = -1;
     this.heartbeatAt = 0;
     this.poking = [false, false];

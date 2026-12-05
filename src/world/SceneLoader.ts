@@ -74,6 +74,7 @@ export async function loadScene(
       }),
     ),
   );
+  equipment.set('wd09', (await gltfLoader.loadAsync('/assets/wd09.glb')).scene);
   onProgress('Wczytywanie postaci, nauczyciela i potwora…');
   for (const path of [
     'characters/male.glb',

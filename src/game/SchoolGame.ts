@@ -7,6 +7,7 @@ import { GrabSystem } from '../interactions/GrabSystem';
 import { InteractionSystem } from '../interactions/InteractionSystem';
 import type { SchoolItem } from '../interactions/SchoolItem';
 import { GeneratorPuzzle } from '../puzzles/GeneratorPuzzle';
+import { WdPuzzle } from '../puzzles/WdPuzzle';
 import { TerminalPuzzle } from '../puzzles/TerminalPuzzle';
 import { PlayerActions } from '../interactions/PlayerActions';
 import { SchoolScares } from '../effects/SchoolScares';
@@ -21,6 +22,7 @@ import { SchoolMonitoring } from '../effects/SchoolMonitoring';
 import { PlayerAvatar } from '../effects/PlayerAvatar';
 import { SchoolRadio } from '../effects/SchoolRadio';
 import { Hud } from '../ui/Hud';
+import { ScreenTransitions } from '../ui/ScreenTransitions';
 import { SchoolPhone } from '../ui/SchoolPhone';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
@@ -33,6 +35,7 @@ export class SchoolGame {
   readonly grabs: GrabSystem;
   readonly interaction: InteractionSystem;
   readonly generator: GeneratorPuzzle;
+  readonly wd: WdPuzzle;
   readonly terminal: TerminalPuzzle;
   readonly audio: SchoolAudio;
   readonly monitoring: SchoolMonitoring;
@@ -43,6 +46,8 @@ export class SchoolGame {
   readonly monster: SchoolMonster;
   readonly cutscene: SchoolCutscene;
   readonly hud: Hud;
+  readonly transitions: ScreenTransitions;
+  private endingShown = false;
   readonly phone: SchoolPhone;
   readonly actions: PlayerActions;
   readonly scares: SchoolScares;
@@ -88,6 +93,7 @@ export class SchoolGame {
       this.monitoring,
     );
     this.interaction = new InteractionSystem(world);
+    this.wd = new WdPuzzle(world, () => this.run, (text) => this.notify(text));
     this.generator = new GeneratorPuzzle(
       world,
       this.grabs,
@@ -143,6 +149,7 @@ export class SchoolGame {
       document.getElementById('vr-entry')!,
     );
     this.hud = new Hud(this.player.camera);
+    this.transitions = new ScreenTransitions(this.player.camera, () => this.reset());
     this.bindMenu();
     this.hud.ready();
     this.menuChanged();
@@ -178,8 +185,8 @@ export class SchoolGame {
 
   private async start(fallback: boolean): Promise<void> {
     this.desktop.start(fallback);
-    await this.audio.unlock();
-    this.startClassroomAudio();
+    const ready = this.audio.unlock().then(() => this.startClassroomAudio());
+    await this.transitions.start(ready);
   }
 
   private startClassroomAudio(): void {
@@ -239,7 +246,7 @@ export class SchoolGame {
       case 'door':
         if (this.run.openDoor()) {
           this.notify('Rygiel puścił. Wyjdź przez główne drzwi.');
-          void this.audio.play('door', item.position, 0.8);
+          void this.audio.play('steelDoor', item.position, 0.55);
         } else
           this.notify(
             this.run.phase === 'morning'
@@ -266,6 +273,11 @@ export class SchoolGame {
 
   update(dt: number): void {
     this.world.beginFrame();
+    this.transitions.setXR(this.vr.active);
+    if (this.run.phase === 'complete' && !this.endingShown) {
+      this.endingShown = true;
+      void this.transitions.finish(() => { if (!this.vr.active) this.desktop.pause(); });
+    }
     const running = this.running;
     this.vr.update();
     const input = this.vr.active ? this.vr.movement : this.desktop.movement;
@@ -309,8 +321,11 @@ export class SchoolGame {
       this.player.root.position,
       dt,
       this.run.phase === 'morning' || this.run.doorOpen,
+      (position) => { void this.audio.play('steelDoor', position, 1, false, 8, 1.5); },
+      this.run.basementDoorUnlocked,
     );
     this.generator.update(this.elapsed, running ? dt : 0);
+    this.wd.update();
     const view = this.vr.active ? this.renderer.xr.getCamera() : this.player.camera;
     if (this.vr.active) view.layers.enable(4);
     if (this.vr.active) this.head.setFromMatrixPosition(view.matrixWorld);
@@ -325,6 +340,14 @@ export class SchoolGame {
       running ? dt : 0,
     );
     this.applyViewRange();
+    const night = !['morning', 'blackout', 'complete'].includes(this.run.phase);
+    const moving = input.lengthSq() > 0.1 && !this.player.seated;
+    this.audio.updateLoop('nightAmbient', night, this.head, 0.55);
+    this.audio.updateLoop('nightSiren', night, this.head, 0.07, 2, 0.72);
+    this.audio.updateLoop('heartLoop', night && this.run.flashlightTaken, this.head, 0.12);
+    const sprinting = !this.vr.active && this.desktop.sprinting;
+    this.audio.updateLoop('playerSteps', !['blackout', 'complete'].includes(this.run.phase) && moving, this.player.root.position, sprinting ? 0.45 : 0.22, 2, sprinting ? 1.6 : 1);
+    this.audio.updateLoop('monsterSound', night && this.monster.visible, this.monster.object.position, 0.35, 4);
     this.audio.update(this.run, !running);
     if (running)
       this.radio.update(
@@ -397,7 +420,7 @@ export class SchoolGame {
   private updateDoors(dt: number): void {
     const exitLever = this.world.item('door').object;
     const initialLever = this.exitLeverHome;
-    const leverTarget = initialLever.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.run.doorOpen ? 0.8 : 0));
+    const leverTarget = initialLever.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.run.doorOpen ? 1.8 : 0));
     exitLever.quaternion.slerp(leverTarget, 1 - Math.exp(-9 * dt));
     const service = this.world.ref('StairHinge');
     service.quaternion.slerp(this.serviceTarget, 1 - Math.exp(-9 * dt));
@@ -417,6 +440,8 @@ export class SchoolGame {
   }
 
   reset(): void {
+    this.transitions.reset();
+    this.endingShown = false;
     this.grabs.restoreParents();
     this.world.reset();
     this.serviceTarget.copy(this.serviceOpen);
@@ -431,6 +456,7 @@ export class SchoolGame {
     this.actions.reset();
     this.scares.reset();
     this.generator.reset();
+    this.wd.reset();
     this.terminal.reset();
     this.audio.reset();
     this.cutscene.reset();

@@ -11,8 +11,18 @@ export class SchoolRun {
   readyPulls = 0;
   hackStreak = 0;
   doorOpen = false;
+  private oiledGears = new Set<number>();
   private wires = new Set<number>();
-  private feeds = new Set<number>();
+  private feeds = new Set<number>([0]);
+
+  isGearOiled(index: number) { return this.oiledGears.has(index); }
+  get oiledGearCount() { return this.oiledGears.size; }
+  get basementDoorUnlocked() { return this.oiledGears.size === 6; }
+  oilGear(index: number): boolean {
+    if (this.phase !== 'generator' || !Number.isInteger(index) || index < 0 || index >= 6 || this.oiledGears.has(index)) return false;
+    this.oiledGears.add(index);
+    return true;
+  }
 
   get wireCount() {
     return this.wires.size;
@@ -43,12 +53,13 @@ export class SchoolRun {
           ? 'Sprawdź główne wyjście na parterze.'
           : 'Weź latarkę z biurka nauczyciela.';
       case 'generator':
+        if (!this.basementDoorUnlocked) return `Znajdź WD-09 w sali 12 i nasmaruj koła drzwi w piwnicy (${this.oiledGearCount}/6).`;
         if (!this.fuelHoseConnected)
           return 'Przeciągnij rurę od Fuel Output na zbiorniku do Fuel Input na agregacie.';
         if (this.wireCount < 4)
           return 'Połącz przewody L1, N, PE i L2 z pasującymi zaciskami.';
         if (this.feedCount < 2)
-          return 'Podepnij kabel siłowy: A do agregatu, B do rozdzielni.';
+          return 'Podepnij wtyk B kabla siłowego do rozdzielni.';
         return 'Uruchom agregat: poci\u0105gnij d\u017awigni\u0119 Generator Lever.';
       case 'terminal':
         return 'Zhakuj terminal na biurku w portierni.';

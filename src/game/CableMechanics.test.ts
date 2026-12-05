@@ -148,13 +148,13 @@ test('releasing a nearby cable docks it and restart restores the plugs', () => {
   assert.ok(plug.position.distanceTo(plug.homePosition) < 0.001);
   assert.equal(run.fuelHoseConnected, false);
 });
-test('the supply lead is one continuous cable between both A and B ends', () => {
+test('the supply lead is fixed at the generator and connected at B', () => {
   puzzle.update(0, 0.016);
   const mesh = world.scene.root.getObjectByName(
     'Supply cable A-B',
   ) as T.Mesh<T.TubeGeometry>;
   assert.ok(
-    mesh.geometry.parameters.path.getPoint(0).distanceTo(world.item('feed', 0).position) <
+    mesh.geometry.parameters.path.getPoint(0).distanceTo(world.item('feed', 0, true).position) <
       0.001,
   );
   assert.ok(

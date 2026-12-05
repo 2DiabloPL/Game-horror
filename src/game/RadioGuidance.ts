@@ -11,7 +11,7 @@ export const radioMessages = {
   fuel: 'Chwyć rurę przy Fuel Output na zbiorniku i podłącz ją do Fuel Input na agregacie.',
   wires:
     'Widzę, że przewody są rozłączone. Podłącz L1, N, PE i L2 do oznaczonych zacisków.',
-  feed: 'Podłącz kabel siłowy. Wtyk A do agregatu, wtyk B do rozdzielni.',
+  feed: 'Podłącz wtyk B kabla siłowego do rozdzielni.',
   starter: 'Wszystko podłączone. Obróć dźwignię Generator Lever raz i uciekaj!',
   pullAgain: 'Obróć dźwignię jeszcze raz.',
   return: 'Udaj się do portierni przy głównym wejściu. Tam odblokujesz drzwi.',

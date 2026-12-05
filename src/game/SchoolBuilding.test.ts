@@ -207,7 +207,8 @@ test('exported task objects complete hose, cables, starter, terminal and escape'
     assert.ok(plug.connected);
     assert.ok(plug.position.distanceTo(world.item('wire', i, true).position) < 0.001);
   }
-  for (let i = 0; i < 2; i++) {
+  assert.equal(world.item('feed', 0).visible, false);
+  for (let i = 1; i < 2; i++) {
     const plug = world.item('feed', i);
     assert.ok(grabs.take(plug, 2));
     plug.object.position

@@ -168,7 +168,7 @@ export class GeneratorPuzzle {
     this.particles.update(dt);
     this.leverTurn = Math.max(0, this.leverTurn - dt * 1.6);
     this.world.ref('Starter').quaternion.copy(this.leverHome).multiply(
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -this.leverTurn * 0.85),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.leverTurn * 1.8),
     );
     const run = this.getRun();
     if (run.powered)
@@ -234,7 +234,7 @@ export class GeneratorPuzzle {
         false,
       );
     }
-    const a = this.world.item('feed', 0).position,
+    const a = this.world.item('feed', 0, true).position,
       b = this.world.item('feed', 1).position;
     if (
       this.supplyEnds[0].distanceToSquared(a) > 1e-7 ||

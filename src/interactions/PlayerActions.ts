@@ -52,11 +52,15 @@ export class PlayerActions {
     if (item.kind === 'flashlight') return this.game.run.phase !== 'morning';
     return (
       this.game.run.phase === 'generator' &&
-      ['fuelHose', 'wire', 'feed'].includes(item.kind)
+      ['fuelHose', 'wire', 'feed', 'wd09'].includes(item.kind)
     );
   }
 
   interact(hand: number): void {
+    if (this.game.running && this.game.grabs.held[hand]?.kind === 'wd09') {
+      this.game.wd.spray(hand === 2 ? this.game.player.camera : this.game.vr.aims[hand]);
+      return;
+    }
     if (
       !this.game.running ||
       this.game.run.phase === 'blackout' ||
@@ -126,6 +130,7 @@ export class PlayerActions {
     if (!this.game.running || this.game.vr.active || this.game.run.phase === 'blackout')
       return;
     const held = this.game.grabs.held[2];
+    if (held?.kind === 'wd09') { this.game.wd.spray(this.game.player.camera); return; }
     if (held?.kind === 'phone') {
       this.game.phone.advance(this.game.run.phase === 'morning');
       return;
@@ -175,6 +180,7 @@ export class PlayerActions {
       const item = this.game.grabs.held[hand];
       if (!item) continue;
       if (item.kind === 'phone' && hand === 2) continue;
+      if (item.kind === 'wd09' && hand < 2) this.game.wd.sprayNear(this.game.vr.grips[hand], this.game.elapsed);
       if (item.kind === 'starter') {
         if (hand < 2) {
           const delta = this.game.vr.grips[hand].position
@@ -261,6 +267,7 @@ export class PlayerActions {
       return this.game.run.phase === 'morning' ? 'TELEFON — plan lekcji • T / Q / PPM — schowaj' : this.game.phone.viewingCameras
         ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
         : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
+    if (held?.kind === 'wd09') return 'WD-09 · celuj w koło i kliknij LPM · Q — odłóż';
     if (held?.kind === 'starter') return 'DŹWIGNIA • LPM — obróć • PPM — puść';
     if (isCable(held))
       return held.kind === 'fuelHose'

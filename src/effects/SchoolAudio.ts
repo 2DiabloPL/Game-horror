@@ -5,6 +5,15 @@ import type { Speaker, VoiceLine } from '../game/SchoolDialogue';
 import { generatorGain } from './GeneratorSound';
 import { radioize } from './RadioVoice';
 
+export const importedSounds: Record<string, string> = {
+  nightAmbient: 'audio/imported/ambient.mp3',
+  nightSiren: 'audio/siren.wav',
+  monsterSound: 'audio/imported/dzwieki_potwor.mp3',
+  heartLoop: 'audio/imported/heartbeat.mp3',
+  playerSteps: 'audio/imported/kroki.mp3',
+  steelDoor: 'audio/imported/open_steeldoor.mp3',
+};
+
 export class SchoolAudio {
   private listener = new THREE.AudioListener();
   private voice = new THREE.Audio(this.listener);
@@ -13,8 +22,8 @@ export class SchoolAudio {
   private speaker: Speaker | null = null;
   private voiceRequest = 0;
   private buffers = new Map<string, Promise<AudioBuffer>>();
-  private sources = new Set<THREE.PositionalAudio>();
-  private loops = new Map<string, THREE.PositionalAudio>();
+  private sources = new Set<THREE.Audio | THREE.PositionalAudio>();
+  private loops = new Map<string, THREE.Audio | THREE.PositionalAudio>();
   private generatorSources = new Map<
     THREE.PositionalAudio,
     { name: string; volume: number }
@@ -35,6 +44,11 @@ export class SchoolAudio {
   async unlock(): Promise<void> {
     await this.listener.context.resume();
     this.unlocked = true;
+    if (!this.buffers.has('steelDoor')) {
+      const loading = new THREE.AudioLoader().loadAsync('/assets/' + importedSounds.steelDoor);
+      this.buffers.set('steelDoor', loading);
+      void loading.catch(() => { if (this.buffers.get('steelDoor') === loading) this.buffers.delete('steelDoor'); });
+    }
   }
 
   get radioSpeaking(): boolean {
@@ -86,6 +100,7 @@ export class SchoolAudio {
     volume = 0.5,
     loop = false,
     refDistance = 2,
+    playbackRate = 1,
   ): Promise<void> {
     // Temporarily remove noisy ambience and impact effects reported by the player.
     // Disable at the source, including async requests and scripted scares.
@@ -107,12 +122,12 @@ export class SchoolAudio {
       return;
     if (!this.unlocked || (loop && (this.loops.has(name) || this.pendingLoops.has(name))))
       return;
-    const file =
+    const file = importedSounds[name] ?? (
       name === 'hallway'
         ? 'audio/hallway.wav'
         : name === 'classroom'
           ? 'audio/school-room.wav'
-          : this.world.scene.data.audio[name];
+          : this.world.scene.data.audio[name]);
     if (!file) return;
     const generation = this.generation;
     const request = ++this.nextRequest;
@@ -124,13 +139,17 @@ export class SchoolAudio {
       if (generation !== this.generation) return;
       if (loop && this.pendingLoops.get(name) !== request) return;
       this.pendingLoops.delete(name);
-      const source = new THREE.PositionalAudio(this.listener);
+      const local = ['nightAmbient', 'nightSiren', 'heartLoop', 'playerSteps'].includes(name);
+      const source = local ? new THREE.Audio(this.listener) : new THREE.PositionalAudio(this.listener);
       source.setBuffer(buffer);
-      source.setRefDistance(refDistance);
-      source.setMaxDistance(35);
-      source.setRolloffFactor(0.7);
+      source.setPlaybackRate(playbackRate);
+      if (source instanceof THREE.PositionalAudio) {
+        source.setRefDistance(refDistance);
+        source.setMaxDistance(35);
+        source.setRolloffFactor(0.7);
+      }
       source.setVolume(volume);
-      if (name === 'engine' || name === 'cough') {
+      if ((name === 'engine' || name === 'cough') && source instanceof THREE.PositionalAudio) {
         // Async decodes must not produce a loud first frame outside the room.
         source.setVolume(0);
         this.generatorSources.set(source, { name, volume });
@@ -142,7 +161,7 @@ export class SchoolAudio {
       if (loop) this.loops.set(name, source);
       source.onEnded = () => {
         this.sources.delete(source);
-        this.generatorSources.delete(source);
+        if (source instanceof THREE.PositionalAudio) this.generatorSources.delete(source);
         source.removeFromParent();
         source.disconnect();
       };
@@ -162,7 +181,7 @@ export class SchoolAudio {
     source.removeFromParent();
     source.disconnect();
     this.sources.delete(source);
-    this.generatorSources.delete(source);
+    if (source instanceof THREE.PositionalAudio) this.generatorSources.delete(source);
     this.loops.delete(name);
   }
 
@@ -186,6 +205,19 @@ export class SchoolAudio {
     this.loops
       .get('breathing')
       ?.position.copy(this.listener.getWorldPosition(new THREE.Vector3()));
+  }
+
+  updateLoop(name: string, enabled: boolean, position: THREE.Vector3, volume: number, refDistance = 2, playbackRate = 1): void {
+    if (!enabled) {
+      this.stop(name);
+      return;
+    }
+    const source = this.loops.get(name);
+    if (source) {
+      source.position.copy(position);
+      source.setVolume(volume);
+      source.setPlaybackRate(playbackRate);
+    } else void this.play(name, position.clone(), volume, true, refDistance, playbackRate);
   }
 
   volume(name: string, volume: number): void {

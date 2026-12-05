@@ -31,20 +31,19 @@ test('a target at the eye position or with NaN input is never seen', () => {
 test('monster stays hidden in the morning, blackout and after escape', () => {
   for (const phase of ['morning', 'blackout', 'complete'] as const)
     assert.equal(
-      nextMonsterMode({ phase, spawned: true, seen: true, sameFloor: true }),
+      nextMonsterMode({ phase, spawned: true, seen: true }),
       'hidden',
     );
   assert.equal(
-    nextMonsterMode({ phase: 'night', spawned: false, seen: true, sameFloor: true }),
+    nextMonsterMode({ phase: 'night', spawned: false, seen: true }),
     'hidden',
   );
 });
 
-test('at night the monster chases only while seen on the same floor', () => {
+test('at night the monster chases only while seen', () => {
   for (const phase of ['night', 'generator', 'terminal', 'escape'] as const) {
     const base = { phase, spawned: true };
-    assert.equal(nextMonsterMode({ ...base, seen: true, sameFloor: true }), 'chase');
-    assert.equal(nextMonsterMode({ ...base, seen: true, sameFloor: false }), 'idle');
-    assert.equal(nextMonsterMode({ ...base, seen: false, sameFloor: true }), 'idle');
+    assert.equal(nextMonsterMode({ ...base, seen: true }), 'chase');
+    assert.equal(nextMonsterMode({ ...base, seen: false }), 'idle');
   }
 });
