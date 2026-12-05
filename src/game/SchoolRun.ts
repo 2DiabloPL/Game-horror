@@ -50,14 +50,14 @@ export class SchoolRun {
         if (this.feedCount < 2)
           return 'Podepnij kabel siłowy: A do agregatu, B do rozdzielni.';
         return this.readyPulls === 0
-          ? 'Uruchom agregat: pociągnij szarpak dwa razy.'
-          : 'Jeszcze raz pociągnij szarpak.';
+          ? 'Uruchom agregat: obróć dźwignię Generator Lever dwa razy.'
+          : 'Obróć dźwignię agregatu jeszcze raz.';
       case 'terminal':
-        return 'Wróć do dyżurki na parterze i odblokuj terminal.';
+        return 'Zhakuj terminal na biurku w portierni.';
       case 'escape':
         return this.doorOpen
           ? 'Wyjdź na zewnątrz przez główne drzwi.'
-          : 'Otwórz główne drzwi. Rygiel jest odblokowany.';
+          : 'Użyj dźwigni Lever Arm.001 w portierni, aby otworzyć wyjście.';
       case 'complete':
         return 'Jesteś na zewnątrz. Ucieczka udana.';
     }

@@ -27,6 +27,8 @@ export class GeneratorPuzzle {
     THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>
   >();
   private generatorHome: THREE.Vector3;
+  private leverHome: THREE.Quaternion;
+  private leverTurn = 0;
   private particles: SchoolParticles;
   private lastPull = -1;
   private selected: SchoolItem | null = null;
@@ -40,6 +42,7 @@ export class GeneratorPuzzle {
   ) {
     this.particles = new SchoolParticles(world.scene.root);
     this.generatorHome = world.ref('GeneratorBody').position.clone();
+    this.leverHome = world.ref('Starter').quaternion.clone();
     for (const item of world.items.filter((i) => isCable(i) && i.kind !== 'feed')) {
       const color =
         item.kind === 'fuelHose'
@@ -135,6 +138,7 @@ export class GeneratorPuzzle {
     const result = this.getRun().pull(speed, distance);
     if (result === 'ignored') return;
     this.lastPull = elapsed;
+    this.leverTurn = 1;
     if (result === 'not-ready') {
       this.notify(
         'Podłącz rurę paliwa, cztery małe przewody i oba końce kabla siłowego.',
@@ -146,7 +150,7 @@ export class GeneratorPuzzle {
       );
     }
     if (result === 'cough') {
-      this.notify('Silnik kaszle. Pociągnij jeszcze raz.');
+      this.notify('Silnik kaszle. Obróć dźwignię jeszcze raz.');
       void this.audio.play('cough', this.world.item('starter').position, 0.8);
     }
     if (result === 'started') {
@@ -162,6 +166,10 @@ export class GeneratorPuzzle {
   }
   update(elapsed: number, dt: number): void {
     this.particles.update(dt);
+    this.leverTurn = Math.max(0, this.leverTurn - dt * 1.6);
+    this.world.ref('Starter').quaternion.copy(this.leverHome).multiply(
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), this.leverTurn * 0.85),
+    );
     const run = this.getRun();
     if (run.powered)
       this.world
@@ -195,9 +203,9 @@ export class GeneratorPuzzle {
             ? matchesSocket(this.held, socket)
               ? '#b4f1c5'
               : '#f16151'
-            : '#739aaf',
+            : '#bc675f',
       );
-      marker.material.opacity = connected ? 0.65 : this.selected === socket ? 0.8 : 0.25;
+      marker.material.opacity = connected ? 0.8 : this.selected === socket ? 0.8 : 0.55;
       marker.scale.setScalar(this.selected === socket ? 1.15 : 1);
     }
     for (const [item, cable] of this.cables) {
@@ -254,6 +262,7 @@ export class GeneratorPuzzle {
   }
   reset(): void {
     this.lastPull = -1;
+    this.leverTurn = 0;
     this.particles.clear();
     this.selected = null;
     this.held = null;

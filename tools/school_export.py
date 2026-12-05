@@ -170,12 +170,15 @@ for name,n in parts.items():
   pivot=new(name+' hinge',n['position'],parent=exit['id'] if name in ('Left Door','Right Door') else '1471507226')
   if name in ('Left Door','Right Door'):
    pivot['position']=[n['position'][i]-exit['position'][i] for i in range(3)];pivot['exitLeaf']=True;pivot['swingAngle']=math.copysign(math.pi/2,-pivot['position'][2])
-  else:pivot['classroomDoor']=True;pivot['swingAngle']=math.pi/2
+  elif any(c.name=='Important Doors' for c in bpy.data.objects[name].users_collection):
+   pivot['classroomDoor']=True
+   # Paired leaves must turn to the same side of the opening.
+   pivot['swingAngle']=-math.pi/2 if name in {'Wooden Door.002','Wooden Door.033','Wooden Door.079','Wooden Door.081'} else math.pi/2
   n['position']=[0,0,0];n['parent']=pivot['id']
 # Replace the original task generator body with source geometry, no doubled housing.
 gen=ref('GeneratorBody');gen['primitive']=None
 if 'Generator Body' in parts:
- source_gen=parts['Generator Body'];source_gen['parent']=gen['id'];source_gen['position']=[0,0,0];source_gen['rotation']=[0,0,0,1];source_gen['scale']=[.055,.046,.055]
+ source_gen=parts['Generator Body'];source_gen['parent']=gen['id'];source_gen['position']=[0,0,0];source_gen['rotation']=[0,0,0,1]
  original_generator=basis@bpy.data.objects['Generator Body'].matrix_world@basis.inverted()
  for child in bpy.data.objects['Generator Body'].children_recursive:
   if child.name in parts:
@@ -194,6 +197,7 @@ for o in selected:
   p=basis@o.matrix_world.translation;direction=(basis@o.matrix_world).to_3x3()@Vector((1,0,0));direction.normalize();p+=direction*.08;direction.y-=.25
   q=direction.to_track_quat('-Z','Y');data['securityCameras'].append(dict(name='KAM '+o.name.split('.')[-1],position=list(p),rotation=[q.x,q.y,q.z,q.w],floor=max(i for i,f in enumerate(floors) if p.y>=f),fov=72))
 screen=new('Monitoring screen',[32.37,4.85,13.48]);screen['rotation']=[0,.70710678,0,.70710678];data['director']['MonitoringScreen']=screen['id']
+screen['active']=False
 def zone(k,p,size):
  n=ref(k);n.update(position=p,rotation=[0,0,0,1],scale=[1,1,1],colliders=[dict(center=[0,0,0],size=size,enabled=True,trigger=True)])
 zone('ExitZone',[32,4.6,3.5],[4,3,5]);zone('EndZone',[35,3,3.5],[3,4,4]);zone('GeneratorRoom',[16,1.4,-39],[12,3,10])
@@ -226,8 +230,16 @@ def relocate(node,transform):
     value=item[field];point=transform@Vector((value['x'],value['y'],-value['z']));item[field]=dict(x=point.x,y=point.y,z=-point.z)
  node['parent']='1471507226';pose(node,transform@original)
 
+# The security puzzle sits on the guard's desk, and its lever releases the exit.
+terminal=next(i for i in data['items'] if i['Kind']==8)
+terminal_node=lookup[terminal['id']]
+relocate(terminal_node,Matrix.Translation(Vector((31.25,4.58,13.18))-world(terminal_node).translation))
+exit_item=next(i for i in data['items'] if i['Kind']==9)
+exit_item['id']=parts['Lever Arm.001']['id']
+exit_item['Prompt']='Otwórz drzwi dźwignią po zhakowaniu terminala'
+
 # Keep the visual body and all generator controls together, larger, with the fuel hose controls.
-generator_mark=note_position(annotation_ids[0]);generator_factor=1.95
+generator_mark=note_position(annotation_ids[0]);generator_factor=1.8
 source_bounds=[world(parts['Generator Body'])@(basis@Vector(corner)) for corner in bpy.data.objects['Generator Body'].bound_box]
 base=Vector(((min(p.x for p in source_bounds)+max(p.x for p in source_bounds))/2,min(p.y for p in source_bounds),(min(p.z for p in source_bounds)+max(p.z for p in source_bounds))/2))
 generator_transform=Matrix.Translation(generator_mark)@Matrix.Diagonal((generator_factor,generator_factor,generator_factor,1))@Matrix.Translation(-base)
@@ -235,6 +247,14 @@ generator_keys={str(data['director'][field]) for field in ['GeneratorBody','Fuel
 generator_keys.update(n['id'] for n in data['nodes'] if n['name'] in ['Fuel can workbench','SZARPAK / DWA MOCNE POCIAGNIECIA','A / AGREGAT'])
 generator_keys.update(item['id'] for item in data['items'] if item['Kind']==6 and item['Index']==0)
 for key in generator_keys:relocate(lookup[key],generator_transform)
+
+# The source lever is the interactive starter; the old pull handle is hidden.
+lever=parts.get('Generator Lever')
+if lever:
+ starter_item=next(i for i in data['items'] if i['Kind']==7)
+ ref('Starter')['active']=False
+ starter_item['id']=lever['id'];starter_item['Prompt']='Obróć dźwignię agregatu'
+ data['director']['Starter']=lever['id']
 
 # Place the starter and gauge on the enlarged housing.
 body_points=[generator_transform@point for point in source_bounds]
@@ -276,10 +296,11 @@ for index in range(4):
  z=wire_mark.z+(.72-index*.48)
  for is_socket in (False,True):
   item=next(i for i in data['items'] if i['Kind']==5 and i['Index']==index and bool(i['Socket'])==is_socket)
-  n=lookup[item['id']];rebuild_connector(n,(wire_mark.x+.13,1.05 if is_socket else 1.72,z),wire_colors[index],is_socket)
+  loose_z=wire_mark.z+2.25-index*.4
+  n=lookup[item['id']];rebuild_connector(n,(wire_mark.x+.13,1.05,z) if is_socket else (wire_mark.x+.13,1.45,loose_z),wire_colors[index],is_socket)
   anchor=Vector((wire_mark.x+.31,2.1,z));item['Anchor']=dict(x=anchor.x,y=anchor.y,z=-anchor.z)
   if index==2:child_shape('PE green band '+str(is_socket),n['id'],'cylinder',[.154,.017,.154],green)
-  label=new(('Gniazdo ' if is_socket else 'Przewód ')+['L1','N','PE','L2'][index],(wire_mark.x+.08,.83 if is_socket else 1.94,z),text=dict(text=['L1','N','PE','L2'][index],size=.013,fontSize=64,color=dict(r=.93,g=.96,b=.9),anchor=4));label['rotation']=[0,-math.sqrt(.5),0,math.sqrt(.5)]
+  label=new(('Gniazdo ' if is_socket else 'Przewód ')+['L1','N','PE','L2'][index],(wire_mark.x+.08,.83 if is_socket else 1.68,z if is_socket else loose_z),text=dict(text=['L1','N','PE','L2'][index],size=.013,fontSize=64,color=dict(r=.93,g=.96,b=.9),anchor=4));label['rotation']=[0,-math.sqrt(.5),0,math.sqrt(.5)]
 # Old labels and indicator blocks are replaced by the larger socket rings.
 for n in data['nodes']:
  if n['id'] in wire_keys and (n.get('text') or n['name']=='Wire success LED'):n['active']=False
@@ -297,13 +318,14 @@ for item in data['items']:
 data['items']=[i for i in data['items'] if i['id']!=cap_item['id']]
 
 input_part=parts['Fuel Input'];input_bounds=[world(input_part)@(basis@Vector(c)) for c in bpy.data.objects['Fuel Input'].bound_box]
-input_center=sum(input_bounds,Vector())/8
+input_center=Vector((body_center.x+.65,body_center.y+.25,body_front+.12))
 input_world=world(input_part);input_axis=(input_world.to_3x3()@Vector((0,1,0))).normalized();input_rotation=input_axis.to_track_quat('Y','Z')
 inlet=ref('FuelInlet')
 for old in list(data['nodes']):
  if old['id']!=inlet['id'] and below(old,inlet['id']):old['active']=False
 inlet.update(parent='1471507226',position=list(input_center),rotation=[input_rotation.x,input_rotation.y,input_rotation.z,input_rotation.w],scale=[1,1,1],active=True,colliders=[dict(center=[0,0,0],size=[.32,.32,.32],enabled=True,trigger=False)])
-input_world=world(input_part);input_part['parent']=inlet['id'];pose(input_part,world(inlet).inverted()@input_world)
+input_world=Matrix.Translation(input_center-sum(input_bounds,Vector())/8)@input_world
+input_part['parent']=inlet['id'];pose(input_part,world(inlet).inverted()@input_world)
 output_part=parts['Fuel Output'];output_bounds=[world(output_part)@(basis@Vector(c)) for c in bpy.data.objects['Fuel Output'].bound_box]
 output_center=sum(output_bounds,Vector())/8
 station=new('Fuel Output station',output_center)
@@ -338,17 +360,17 @@ for field,text,point,yaw in [('FuseText','PRZEWODY 0/4\nKABEL SIŁOWY 0/2',(wire
  ref(field)['active']=False
  label=new(field+' connection status',point,text=dict(text=text,size=.012,fontSize=64,color=dict(r=.86,g=.94,b=.8),anchor=4));label['rotation']=[0,math.sin(yaw/2),0,math.cos(yaw/2)];data['director'][field]=label['id']
 
-# Preserve the complete Big Door assembly, including its gears, around a two-stage carrier.
+# Rotate the complete Big Door assembly around the authored hinge.
 hinge_object=bpy.data.objects['Big Door Hinge'];hinge_matrix=basis@hinge_object.matrix_world@basis.inverted()
-slide=new('Big Door slide',hinge_matrix.translation)
-turn=new('Big Door turn',parent=slide['id'])
-slide['slidingDoor']=dict(pivot=turn['id'],translation=[.65,0,0],angle=-math.pi/2,range=4,slideDuration=.6,turnDuration=.9)
-data['director']['BigDoor']=slide['id']
+turn=new('Big Door turn',hinge_matrix.translation)
+turn['slidingDoor']=dict(pivot=turn['id'],slideObject=parts['Big Door Spin']['id'],translation=[.65,0,0],angle=math.pi/2,range=6,slideDuration=.55,turnDuration=.9)
+data['director']['BigDoor']=turn['id']
 for obj in [hinge_object,*hinge_object.children_recursive]:
+ if obj.name=='Big Door Step':continue
  n=parts[obj.name];parent=parts.get(obj.parent.name) if obj.parent and obj!=hinge_object else turn
  absolute=basis@obj.matrix_world@basis.inverted();n['parent']=parent['id'];pose(n,world(parent).inverted()@absolute)
 # The note identifies the approach, while the assembly retains its authored hinge position.
-slide['slidingDoor']['approach']=list(note_position(annotation_ids[2]))
+turn['slidingDoor']['approach']=list(note_position(annotation_ids[2]))
 data['director']['ServiceDirections']='W piwnicy przejdź przez metalowe drzwi Big Door. Agregat jest w głębi pomieszczenia, a przewody przy wschodniej ścianie.'
 zone('GeneratorRoom',[5.8,1.4,-42],[30.4,3,22])
 zone('StairZone',[-24,2,-39.8],[5.5,5,4])
@@ -369,7 +391,7 @@ fingerprint=hashlib.sha256(source.read_bytes())
 for path in (ROOT/'sources/school/gameplay.json',Path(__file__),notes_path):
  if path != notes_path or path.exists():
   fingerprint.update(path.read_bytes().replace(b'\r\n',b'\n'))
-data['report']=dict(missingAssets=[],building=dict(source='School Assets 6.blend',sha256=fingerprint.hexdigest(),meshes=list(parts),units='meters, Y-up',glb='',floors=floors,appliedAnnotationIds=annotation_ids),packedTextures=len(published),exporter='school_export.py')
+data['report']=dict(missingAssets=[],building=dict(source=source.name,sha256=fingerprint.hexdigest(),meshes=list(parts),units='meters, Y-up',glb='',floors=floors,appliedAnnotationIds=annotation_ids),packedTextures=len(published),exporter='school_export.py')
 (ASSETS/'school-geometry.bin').write_bytes(buffer)
 (ASSETS/'school-campus.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
 print('SCHOOL_EXPORTED',len(parts),'meshes',len(buffer),'bytes',len(published),'packed images')

@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -39,7 +39,14 @@ async function syncSchoolModel(root: string): Promise<boolean> {
   if (existsSync(campus) && existsSync(geometry)) {
     try {
       const data = JSON.parse(readFileSync(campus, 'utf8'));
-      if (data.report?.building?.sha256 === hash) return false;
+      // The bundled scene can include a temporary step proxy when Blender is absent.
+      // A workstation with Blender replaces it with the authored mesh automatically.
+      if (data.report?.building?.sha256 === hash) {
+        const executable = blenderExecutable();
+        const available = existsSync(executable) ||
+          spawnSync(process.platform === 'win32' ? 'where' : 'which', [executable], { windowsHide: true }).status === 0;
+        if (!data.report?.building?.stepProxy || !available) return false;
+      }
     } catch {
       // Niekompletny eksport trzeba wygenerować ponownie.
     }
