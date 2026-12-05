@@ -46,7 +46,11 @@ export class Hud {
 
   ready(): void {
     document.getElementById('loading')!.classList.add('hidden');
+<<<<<<< HEAD
     for (const id of ['play', 'reset'])
+=======
+    for (const id of ['play', 'fallback', 'reset'])
+>>>>>>> 69ff2ccde3706c6a248b8e5b1c31bf1cd3d7bdaa
       (document.getElementById(id) as HTMLButtonElement).disabled = false;
   }
 
@@ -58,7 +62,11 @@ export class Hud {
       const label = started ? 'Wznów — PC' : 'Graj — PC';
       if (this.playLabel.textContent !== label) {
         this.playLabel.textContent = label;
-        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC i VR';
+<<<<<<< HEAD
+        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC';
+=======
+        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC';
+>>>>>>> 69ff2ccde3706c6a248b8e5b1c31bf1cd3d7bdaa
       }
       this.reset.classList.toggle('hidden', !started);
       if (justOpened) this.play.focus({ preventScroll: true });
