@@ -24,15 +24,20 @@ export class DesktopInput {
     private actions: DesktopActions,
   ) {
     this.controls = new PointerLockControls(camera, canvas);
+    // Use one YXZ look path for pointer lock, keyboard and walk sway.
+    this.controls.disconnect();
     const clear = () => {
       this.keys.clear();
       this.using = false;
       actions.drop();
     };
-    this.controls.addEventListener('lock', () => actions.menuChanged());
-    this.controls.addEventListener('unlock', () => {
-      clear();
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement !== this.canvas) clear();
       actions.menuChanged();
+    });
+    document.addEventListener('mousemove', (event) => {
+      if (document.pointerLockElement !== this.canvas) return;
+      this.mouseLook(camera, event);
     });
     document.addEventListener('pointerlockerror', () => {
       this.fallback = true;
@@ -83,7 +88,7 @@ export class DesktopInput {
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     canvas.addEventListener('mousemove', (event) => {
       if (!this.fallback || !(event.buttons & 4)) return;
-      this.look(camera, -event.movementX * 0.002, -event.movementY * 0.002);
+      this.mouseLook(camera, event);
     });
   }
 
@@ -105,6 +110,13 @@ export class DesktopInput {
     const yaw = Number(this.keys.has('ArrowLeft')) - Number(this.keys.has('ArrowRight'));
     const pitch = Number(this.keys.has('ArrowUp')) - Number(this.keys.has('ArrowDown'));
     this.look(camera, yaw * dt * 1.3, pitch * dt * 1.3);
+  }
+
+  private mouseLook(camera: THREE.Camera, event: MouseEvent): void {
+    const limit = 80;
+    const x = THREE.MathUtils.clamp(event.movementX, -limit, limit);
+    const y = THREE.MathUtils.clamp(event.movementY, -limit, limit);
+    this.look(camera, -x * 0.002, -y * 0.002);
   }
 
   private look(camera: THREE.Camera, yaw: number, pitch: number): void {

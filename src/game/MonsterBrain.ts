@@ -32,8 +32,7 @@ export function nextMonsterMode(input: {
   phase: SchoolPhase;
   spawned: boolean;
   seen: boolean;
-  sameFloor: boolean;
 }): MonsterMode {
   if (!input.spawned || hiddenPhases.includes(input.phase)) return 'hidden';
-  return input.seen && input.sameFloor ? 'chase' : 'idle';
+  return input.seen ? 'chase' : 'idle';
 }

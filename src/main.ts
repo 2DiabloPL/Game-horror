@@ -3,10 +3,9 @@ import * as THREE from 'three';
 import { loadScene } from './world/SceneLoader';
 import { SchoolWorld } from './world/SchoolWorld';
 import { SchoolGame } from './game/SchoolGame';
-import { DevNotes } from './ui/DevNotes';
-import { LayoutEditor } from './ui/LayoutEditor';
 import { Atmosphere, qualityTiers } from './effects/Atmosphere';
 import { AdaptiveQuality } from './effects/AdaptiveQuality';
+import { ForestMenu } from './effects/ForestMenu';
 import { atmosphere as look } from './effects/AtmosphereConfig';
 
 async function start(): Promise<void> {
@@ -28,6 +27,14 @@ async function start(): Promise<void> {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
+  let loading = false;
+  const loadingWaiters: Array<() => void> = [];
+  THREE.DefaultLoadingManager.onStart = () => { loading = true; };
+  THREE.DefaultLoadingManager.onLoad = () => {
+    loading = false;
+    for (const resolve of loadingWaiters.splice(0)) resolve();
+  };
+  const waitForTextures = () => loading ? new Promise<void>(resolve => loadingWaiters.push(resolve)) : Promise.resolve();
   const loaded = await loadScene((message) => {
     document.getElementById('loading')!.textContent = message;
   });
@@ -35,8 +42,14 @@ async function start(): Promise<void> {
   const world = new SchoolWorld(loaded);
   const game = new SchoolGame(world, scene, renderer, canvas);
   const atmosphere = new Atmosphere(renderer, scene, game.player.camera);
+  document.getElementById('loading')!.textContent = 'Wczytywanie tekstur…';
+  await waitForTextures();
   document.getElementById('loading')!.textContent = 'Kompilowanie oświetlenia…';
   await game.lights.warmup(renderer, game.player.camera);
+  game.drive.startIntro(game.player.camera.getWorldPosition(new THREE.Vector3()));
+  await renderer.compileAsync(scene, game.drive.camera);
+  game.drive.reset();
+  await waitForTextures();
   document.getElementById('loading')!.textContent = 'Szkoła gotowa.';
   // Przy spadku FPS zmniejszamy koszt efektów bez rozmywania sceny.
   renderer.info.autoReset = false;
@@ -61,15 +74,6 @@ async function start(): Promise<void> {
     atmosphere.setQuality(3);
     game.lights.environment.weather.setMistEnabled(qualityTiers[3].mist);
   }
-  const meter = document.createElement('pre');
-  meter.style.cssText =
-    'position:fixed;right:8px;top:8px;margin:0;padding:6px 8px;font:12px/1.35 monospace;color:#9f9;background:#000a;z-index:9;pointer-events:none;display:none';
-  document.body.appendChild(meter);
-  addEventListener('keydown', (event) => {
-    if (event.code !== 'F3') return;
-    event.preventDefault();
-    meter.style.display = meter.style.display === 'none' ? 'block' : 'none';
-  });
   const effectsToggle = document.getElementById('postprocessing') as HTMLButtonElement;
   const updateEffectsLabel = () => {
     effectsToggle.textContent = `Postprocessing: ${atmosphere.enabled ? 'ON' : 'OFF'}`;
@@ -80,16 +84,7 @@ async function start(): Promise<void> {
     updateEffectsLabel();
   });
   updateEffectsLabel();
-  const menuCamera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.05, 80);
-  menuCamera.position.set(48, 10, 20);
-  menuCamera.lookAt(15, 5, 0);
-  const updateMenuCamera = () => {
-    const offset = innerWidth > 640 ? -innerWidth * 0.2 : 0;
-    menuCamera.setViewOffset(innerWidth, innerHeight, offset, 0, innerWidth, innerHeight);
-  };
-  updateMenuCamera();
-  if (import.meta.env.DEV) new DevNotes(game, scene);
-  const editor = import.meta.env.DEV ? new LayoutEditor(game, scene, canvas) : null;
+  const forestMenu = new ForestMenu();
   let previous = performance.now();
   let lastFrame = previous;
   let frames = 0;
@@ -99,10 +94,9 @@ async function start(): Promise<void> {
     const dt = Math.min((now - previous) / 1000, 0.05);
     previous = now;
     game.update(dt);
-    editor?.update(dt);
-    if (!editor?.active) game.renderMonitoring();
-    const openingMenu = !game.running && game.elapsed === 0;
-    if (editor?.active) game.culler.disable();
+    game.renderMonitoring();
+    const openingMenu = (!game.running && game.elapsed === 0) || game.introFadingOut;
+    if (game.drive.active) game.culler.disable();
     else game.culler.enable();
     atmosphere.update(
       dt,
@@ -112,27 +106,39 @@ async function start(): Promise<void> {
       game.run.powered,
       game.lights.flash,
     );
-    if (atmosphere.enabled && !game.vr.active && !editor?.active && !openingMenu)
+    if (!(game.vr.active && game.introFadingOut) && game.player.root.parent !== scene)
+      scene.add(game.player.root);
+    if (openingMenu) {
+      forestMenu.update(dt);
+      if (game.vr.active && game.introFadingOut) {
+        if (game.player.root.parent !== forestMenu.scene) forestMenu.scene.add(game.player.root);
+        game.player.root.position.copy(forestMenu.camera.position).add(new THREE.Vector3(0, -1.6, 0));
+        game.player.root.rotation.y = new THREE.Euler().setFromQuaternion(forestMenu.camera.quaternion, 'YXZ').y;
+        game.player.root.updateMatrixWorld(true);
+        renderer.render(forestMenu.scene, game.player.camera);
+      } else renderer.render(forestMenu.scene, forestMenu.camera);
+    } else if (game.drive.active && !game.vr.active) {
+      renderer.render(scene, game.drive.camera);
+      game.markIntroFrameRendered();
+    }
+    else if (atmosphere.enabled && !game.vr.active)
       atmosphere.render(dt);
-    else
-      renderer.render(
-        scene,
-        editor?.active ? editor.camera : openingMenu ? menuCamera : game.player.camera,
-      );
+    else {
+      renderer.render(scene, game.player.camera);
+      if (game.drive.active && game.vr.active) game.markIntroFrameRendered();
+    }
     frames++;
     if (game.running && !game.vr.active) quality.sample(now - lastFrame, now);
     else quality.reset();
     lastFrame = now;
-    if (meter.style.display !== 'none' && frames % 15 === 0)
-      meter.textContent = `${quality.fps.toFixed(0)} FPS  ${quality.frameMs.toFixed(1)} ms
-jakość ${quality.level} (${(qualityTiers[quality.level].scale * 100).toFixed(0)}%, MSAA ${qualityTiers[quality.level].msaa})
-draw ${renderer.info.render.calls}  tri ${(renderer.info.render.triangles / 1000).toFixed(0)}k
-ukryte ${game.culler.hiddenCount}/${game.culler.count}`;
+
   });
+  game.hud.ready();
   window.addEventListener('resize', () => {
     game.player.camera.aspect = innerWidth / innerHeight;
     game.player.camera.updateProjectionMatrix();
-    updateMenuCamera();
+    forestMenu.resize(innerWidth, innerHeight);
+    game.drive.resize(innerWidth, innerHeight);
     renderer.setSize(innerWidth, innerHeight);
     atmosphere.resize(innerWidth, innerHeight);
   });

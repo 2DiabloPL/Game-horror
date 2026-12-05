@@ -3,6 +3,7 @@ import { PlayerMovement } from './PlayerMovement';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import { atmosphere } from '../effects/AtmosphereConfig';
 import { walkSway } from './WalkSway';
+import { PLAYER_ARRIVAL_POSITION } from '../game/Arrival';
 
 export class PlayerRig {
   readonly standingEyeHeight = 1.5;
@@ -24,8 +25,8 @@ export class PlayerRig {
     scene: THREE.Scene,
   ) {
     this.movement = new PlayerMovement(world);
-    this.startPosition = world.ref('Player').getWorldPosition(new THREE.Vector3());
-    this.startRotation = world.ref('Player').getWorldQuaternion(new THREE.Quaternion());
+    this.startPosition = PLAYER_ARRIVAL_POSITION.clone();
+    this.startRotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
     this.root.add(this.camera);
     this.camera.layers.enable(4);
     scene.add(this.root);

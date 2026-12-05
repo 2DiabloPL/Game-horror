@@ -20,6 +20,7 @@ export class SchoolWorld {
     slideObject: THREE.Object3D;
     settings: NonNullable<SceneNode['slidingDoor']>;
     time: number;
+    opening: boolean;
   }[] = [];
   private readonly doorTarget = new THREE.Quaternion();
   private readonly doorTurn = new THREE.Quaternion();
@@ -52,8 +53,9 @@ export class SchoolWorld {
           slideObject: this.get(node.slidingDoor.slideObject ?? node.id),
           settings: { ...node.slidingDoor, angle: -Math.abs(node.slidingDoor.angle) },
           time: 0,
+          opening: false,
         });
-      if (node.classroomDoor || node.swingAngle !== undefined)
+      if (node.classroomDoor || node.swingAngle !== undefined || node.name === 'Wooden Door.046 hinge')
         this.swingDoors.push({
           hinge: this.get(node.id),
           angle: node.swingAngle ?? Math.PI / 2,
@@ -68,6 +70,16 @@ export class SchoolWorld {
         scale: object.scale.clone(),
         visible: object.visible,
       });
+    }
+    // Keep the car's entrance and exit route clear.
+    for (const id of ['school:School Assets / barierka.004', 'school:School Assets / barierka.005']) {
+      const barrier = scene.objects.get(id);
+      if (barrier) { barrier.visible = false; this.rebase(barrier); }
+    }
+    // The generator end of the supply lead is permanently connected.
+    for (const item of this.items.filter((item) => item.kind === 'feed' && item.index === 0)) {
+      item.object.visible = false;
+      this.rebase(item.object);
     }
     // Oryginalny rig i HUD Unity są zastąpione przez moduły przeglądarkowe.
     for (const field of ['Player', 'HUD', 'FadeScreen', 'PourStream'])
@@ -125,13 +137,15 @@ export class SchoolWorld {
     return this.swingDoors.some(({ exit }) => exit);
   }
 
-  updateSwingDoors(position: THREE.Vector3, dt: number, exitOpen: boolean): void {
+  updateSwingDoors(position: THREE.Vector3, dt: number, exitOpen: boolean, onSteelDoorOpen?: (position: THREE.Vector3) => void, basementDoorUnlocked = true): void {
     for (const door of this.slidingDoors) {
       const { carrier, pivot, slideObject, settings } = door;
       const [x, y, z] = settings.approach;
       const near =
-        Math.abs(position.y - y) < 2.8 &&
+        basementDoorUnlocked && Math.abs(position.y - y) < 2.8 &&
         Math.hypot(position.x - x, position.z - z) < settings.range;
+      if (near && !door.opening && dt > 0) onSteelDoorOpen?.(new THREE.Vector3(x, y, z));
+      door.opening = near;
       const duration = settings.slideDuration + settings.turnDuration;
       door.time = THREE.MathUtils.clamp(door.time + (near ? dt : -dt), 0, duration);
       const slide = THREE.MathUtils.smoothstep(door.time, 0, settings.slideDuration);
@@ -153,6 +167,10 @@ export class SchoolWorld {
       const near =
         Math.abs(pivot.y - position.y) < 2 &&
         (pivot.x - position.x) ** 2 + (pivot.z - position.z) ** 2 < (hinge.name === 'Wooden Door.003 hinge' ? 1.15 : 2.4) ** 2;
+      if (hinge.name === 'Wooden Door.003 hinge' && hinge.userData.playerPassable !== near) {
+        hinge.userData.playerPassable = near;
+        this.invalidateSolids();
+      }
       this.doorTarget.copy(this.initial.get(hinge)!.rotation);
       if (exit ? exitOpen : near)
         this.doorTarget.multiply(this.doorTurn.setFromAxisAngle(this.doorAxis, angle));
@@ -199,7 +217,7 @@ export class SchoolWorld {
   }
 
   equipModel(
-    kind: 'radio' | 'flashlight',
+    kind: 'radio' | 'flashlight' | 'wd09',
     object: THREE.Object3D,
     size: number,
     pose: (model: THREE.Object3D) => void = () => {},
@@ -278,7 +296,7 @@ export class SchoolWorld {
       )
         return false;
       for (let current: THREE.Object3D | null = owner; current; current = current.parent)
-        if (!current.visible) return false;
+        if (!current.visible || current.userData.playerPassable) return false;
       return true;
     });
     if (!ignore) this.frameSolids = result;
@@ -304,7 +322,8 @@ export class SchoolWorld {
 
   reset(): void {
     this.invalidateSolids();
-    for (const door of this.slidingDoors) door.time = 0;
+    for (const door of this.slidingDoors) { door.time = 0; door.opening = false; }
+    for (const door of this.swingDoors) delete door.hinge.userData.playerPassable;
     for (const [object, initial] of this.initial) {
       object.position.copy(initial.position);
       object.quaternion.copy(initial.rotation);

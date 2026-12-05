@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SchoolParticles } from '../effects/SchoolParticles';
+import { GeneratorMotion } from '../effects/GeneratorMotion';
 import type { SchoolRun } from '../game/SchoolRun';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolItem } from '../interactions/SchoolItem';
@@ -30,6 +31,7 @@ export class GeneratorPuzzle {
   private leverHome: THREE.Quaternion;
   private leverTurn = 0;
   private particles: SchoolParticles;
+  private readonly motion: GeneratorMotion;
   private lastPull = -1;
   private selected: SchoolItem | null = null;
   private held: SchoolItem | null = null;
@@ -41,6 +43,7 @@ export class GeneratorPuzzle {
     private notify: (message: string) => void,
   ) {
     this.particles = new SchoolParticles(world.scene.root);
+    this.motion = new GeneratorMotion(world);
     this.generatorHome = world.ref('GeneratorBody').position.clone();
     this.leverHome = world.ref('Starter').quaternion.clone();
     for (const item of world.items.filter((i) => isCable(i) && i.kind !== 'feed')) {
@@ -168,9 +171,10 @@ export class GeneratorPuzzle {
     this.particles.update(dt);
     this.leverTurn = Math.max(0, this.leverTurn - dt * 1.6);
     this.world.ref('Starter').quaternion.copy(this.leverHome).multiply(
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -this.leverTurn * 0.85),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.leverTurn * 1.8),
     );
     const run = this.getRun();
+    this.motion.update(dt, run.powered);
     if (run.powered)
       this.world
         .ref('GeneratorBody')
@@ -234,7 +238,7 @@ export class GeneratorPuzzle {
         false,
       );
     }
-    const a = this.world.item('feed', 0).position,
+    const a = this.world.item('feed', 0, true).position,
       b = this.world.item('feed', 1).position;
     if (
       this.supplyEnds[0].distanceToSquared(a) > 1e-7 ||
@@ -265,6 +269,7 @@ export class GeneratorPuzzle {
     this.lastPull = -1;
     this.leverTurn = 0;
     this.particles.clear();
+    this.motion.reset();
     this.selected = null;
     this.held = null;
     for (const c of this.cables.values()) {

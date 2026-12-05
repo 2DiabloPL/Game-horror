@@ -106,6 +106,10 @@ export class SchoolCar {
     this.object.add(dash, wheelRim);
   }
 
+  spinWheels(dt: number, speed = 8): void {
+    for (const wheel of this.wheels) wheel.rotation.x -= dt * speed;
+  }
+
   get position(): THREE.Vector3 {
     return this.object.position;
   }

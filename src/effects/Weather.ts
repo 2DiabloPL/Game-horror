@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import { atmosphere as settings } from './AtmosphereConfig';
 
+// The basement floor is around y=0; outdoors begins around y=1.16.
+export const BASEMENT_RAIN_CAMERA_LIMIT = 2.4;
+export const OUTDOOR_GROUND_HEIGHT = 1.16;
+export const rainAllowedAtCameraHeight = (height: number): boolean =>
+  Number.isFinite(height) && height >= BASEMENT_RAIN_CAMERA_LIMIT;
+
 /**
  * Maska „otwartego nieba": siatka 1 m × 1 m nad kampusem, w której komórka jest
  * jasna, gdy z góry nic jej nie zasłania. Deszcz i mgła rysują się tylko nad
@@ -129,6 +135,8 @@ const rainVertex = /* glsl */ `
   uniform float uLength;
   uniform float uWind;
   uniform float uIntensity;
+  uniform float uCameraRain;
+  uniform float uMinRainY;
   uniform float uFar;
   uniform sampler2D uMask;
   uniform vec4 uMaskRect;
@@ -159,7 +167,7 @@ const rainVertex = /* glsl */ `
     float depth = -a.z;
     vDepth = depth;
     vUv = position.xy + vec2(0.5);
-    vAlpha = uIntensity * open * smoothstep(0.5, 1.6, depth)
+    vAlpha = uIntensity * uCameraRain * step(uMinRainY, p.y) * open * smoothstep(0.5, 1.6, depth)
       * (1.0 - smoothstep(uFar * 0.55, uFar, depth)) * (0.35 + 0.65 * aSeed.w);
     if (vAlpha < 0.003 || a.z > -0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec3 tailRaw = b.xyz - a.xyz;
@@ -290,6 +298,8 @@ export class Weather {
         uLength: { value: settings.rainLength },
         uWind: { value: settings.rainWind },
         uIntensity: { value: 0 },
+        uCameraRain: { value: 1 },
+        uMinRainY: { value: OUTDOOR_GROUND_HEIGHT },
         uFar: { value: 38 },
         uColor: { value: new THREE.Color('#8fa9bd') },
         uFlash: { value: 0 },
@@ -335,6 +345,8 @@ export class Weather {
         material.uniforms.uCam.value.setFromMatrixPosition(camera.matrixWorld);
         if (material === this.mistMaterial)
           material.uniforms.uGround.value = camera.matrixWorld.elements[13] - 1.6;
+        else
+          material.uniforms.uCameraRain.value = rainAllowedAtCameraHeight(camera.matrixWorld.elements[13]) ? 1 : 0;
       };
     this.rain.onBeforeRender = follow(this.rainMaterial);
     this.mist.onBeforeRender = follow(this.mistMaterial);
