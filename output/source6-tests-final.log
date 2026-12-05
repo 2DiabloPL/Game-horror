@@ -1,0 +1,46 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ location comments survive reopening, editing and deletion without changing coordinates (36.7136ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (3.7864ms)
+✔ generator is completely silent before starting and outside its room (2.1808ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (3.093ms)
+✔ generator comes from the source school and its old shell stays hidden (3.5416ms)
+✔ removed knocking and engine tracks never reach the audio loader (3.885ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (2.6361ms)
+✔ new school retains every task reference and all interaction hitboxes (1.6203ms)
+✔ authored right staircase connects the upper floors in both directions (1297.2654ms)
+✔ authored basement staircase allows descending and returning (686.3545ms)
+✔ task routes through the imported rooms remain traversable (5631.1318ms)
+✔ exported task objects complete fuel, cables, starter, terminal and escape (16.5442ms)
+✔ entrance steps lead into school and the opened exit reaches the ending zone (779.2021ms)
+✔ sprinting at twenty frames per second climbs the authored entrance steps (59.2217ms)
+✔ source glazing preserves alpha and opaque window frames (1.669ms)
+✔ window export preserves multiple material groups and UV coordinates (0.5427ms)
+✔ one source school is published with no legacy building meshes (12.1861ms)
+✔ drawing after world reset never restores the old floating phone label (19.5369ms)
+✔ facades use the source materials and packed textures (3.8381ms)
+✔ unlit source materials do not emit white light (2.1702ms)
+✔ story requires phone, seat, waking and flashlight in this order (1.9994ms)
+✔ fuel respects cap, distance, tilt and frame-independent duration (0.9134ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (0.6809ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (0.5039ms)
+✔ both authored staircases keep their rendered mesh as their collider (2.4414ms)
+✔ player stays on floor and cannot walk through a wall (21.4911ms)
+✔ starter counts fast extension once and rearms after return (0.5585ms)
+✔ VR floor sampling follows head offset rather than playspace origin (0.8978ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (8.3782ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (5.3637ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (2.1745ms)
+✔ a low ceiling stops the rise and the player returns to the floor (0.8785ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (1.0266ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (0.7186ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10156.9549

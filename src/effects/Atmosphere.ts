@@ -3,138 +3,297 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { atmosphere as settings } from './AtmosphereConfig';
 
-/** Desktop-only visual layer. XR and surveillance cameras render directly. */
+/** Obniżamy koszt efektów, ale zachowujemy natywną ostrość obrazu. */
+export const qualityTiers = [
+  { scale: 1, msaa: settings.msaaSamples, bloom: true, mist: true },
+  { scale: 1, msaa: 2, bloom: true, mist: true },
+  { scale: 1, msaa: 2, bloom: false, mist: true },
+  { scale: 1, msaa: 0, bloom: false, mist: false },
+] as const;
+
+const gradeVertex = /* glsl */ `
+  precision highp float;
+  uniform mat4 modelViewMatrix;
+  uniform mat4 projectionMatrix;
+  in vec3 position;
+  in vec2 uv;
+  out vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+
+/**
+ * Jeden przebieg końcowy zamiast pięciu: aberracja i lekka dystorsja soczewki,
+ * mapowanie tonów ACES, zimne cienie, winieta, ziarno i dithering (koniec
+ * z bandingiem w ciemnych gradientach).
+ */
+const gradeFragment = /* glsl */ `
+  precision highp float;
+  uniform sampler2D tDiffuse;
+  uniform float uTime;
+  uniform float uGrain;
+  uniform float uVignette;
+  uniform float uAberration;
+  uniform float uDistort;
+  uniform float uSaturation;
+  uniform float uTint;
+  uniform float uFlash;
+  uniform float uPulse;
+  #include <tonemapping_pars_fragment>
+  #include <colorspace_pars_fragment>
+  in vec2 vUv;
+  layout(location = 0) out highp vec4 fragColor;
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  void main() {
+    vec2 c = vUv - 0.5;
+    float r2 = dot(c, c);
+    vec2 uv = 0.5 + c * (1.0 + uDistort * r2);
+    vec2 off = c * (uAberration * (0.35 + r2 * 7.0));
+    vec3 col = vec3(texture(tDiffuse, uv + off).r,
+                    texture(tDiffuse, uv).g,
+                    texture(tDiffuse, uv - off).b);
+    col = min(max(col, vec3(0.0)), vec3(64.0));
+    col *= 1.0 + uFlash * 0.5;
+    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = mix(vec3(l), col, uSaturation);
+    col = ACESFilmicToneMapping(col);
+
+    float ll = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col += vec3(0.0035, 0.0095, 0.0135) * uTint * (1.0 - smoothstep(0.0, 0.2, ll));
+    col *= mix(vec3(0.93, 1.0, 1.09), vec3(1.07, 1.0, 0.93), smoothstep(0.08, 0.85, ll));
+    float vig = smoothstep(0.16, 0.8, length(c * vec2(1.0, 0.86) * 1.45));
+    col *= 1.0 - uVignette * vig * vig * (0.88 + 0.12 * uPulse);
+    col = max(col, vec3(0.0));
+
+    fragColor = vec4(col, 1.0);
+    #ifdef SRGB_TRANSFER
+      fragColor = sRGBTransferOETF(fragColor);
+    #endif
+
+    float n1 = hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 1000.0);
+    float n2 = hash12(gl_FragCoord.xy * 1.37 + fract(uTime * 3.17) * 777.0);
+    float tri = n1 + n2 - 1.0;
+    float shown = dot(fragColor.rgb, vec3(0.3333));
+    fragColor.rgb += tri * (uGrain * (1.15 - shown) + 1.0 / 255.0);
+  }`;
+
+const dustVertex = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uCam;
+  uniform vec3 uForward;
+  uniform float uPixels;
+  uniform float uOpacity;
+  attribute vec4 aSeed;
+  varying float vAlpha;
+  void main() {
+    vec3 vol = vec3(12.0, 5.0, 12.0);
+    vec3 p = aSeed.xyz * vol + vec3(sin(uTime * 0.23 + aSeed.w * 40.0), sin(uTime * 0.31 + aSeed.w * 23.0) * 0.6,
+                                    cos(uTime * 0.19 + aSeed.w * 31.0)) * 0.5;
+    p.y -= uTime * 0.012 * (1.0 + aSeed.w);
+    vec3 center = uCam + vec3(0.0, 0.5, 0.0);
+    p = center + mod(p - center + 0.5 * vol, vol) - 0.5 * vol;
+    vec3 rel = p - uCam;
+    float dist = length(rel);
+    // widoczne tylko w stożku latarki
+    float cone = smoothstep(0.7, 0.93, dot(rel / max(dist, 0.001), uForward));
+    vAlpha = uOpacity * cone * smoothstep(0.6, 2.0, dist) * (1.0 - smoothstep(7.0, 12.0, dist))
+      * (0.45 + 0.55 * fract(aSeed.w * 91.7 + uTime * 0.4 * (aSeed.w - 0.5)));
+    vec4 mv = viewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = clamp(0.028 * uPixels / max(-mv.z, 0.1), 1.5, 14.0);
+  }`;
+
+const dustFragment = /* glsl */ `
+  varying float vAlpha;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float a = (1.0 - smoothstep(0.0, 0.5, length(c))) * vAlpha;
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vec3(0.78, 0.86, 0.9), a);
+  }`;
+
+/** Warstwa obrazu na PC. XR i kamery monitoringu renderują bezpośrednio. */
 export class Atmosphere {
   enabled = localStorage.getItem('postprocessing') !== 'off';
-  private composer: EffectComposer;
-  private lens: ShaderPass;
-  private ao: GTAOPass;
-  private dust: THREE.Points;
-  private dustBase: Float32Array;
-  private haze: THREE.Points;
-  private shafts: THREE.Mesh[] = [];
-  private smoke: THREE.Points;
+  readonly composer: EffectComposer;
+  private readonly grade: ShaderPass;
+  private readonly bloom: UnrealBloomPass;
+  private readonly dust: THREE.Points;
+  private readonly dustUniforms = {
+    uTime: { value: 0 },
+    uCam: { value: new THREE.Vector3() },
+    uForward: { value: new THREE.Vector3(0, 0, -1) },
+    uPixels: { value: 1000 },
+    uOpacity: { value: settings.dustOpacity },
+  };
+  private readonly baseRatio: number;
   private time = 0;
+  private level = 0;
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  constructor(
+    private renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+  ) {
+    this.baseRatio = renderer.getPixelRatio();
     this.composer = new EffectComposer(renderer);
-    this.composer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.composer.setPixelRatio(this.baseRatio);
     this.composer.addPass(new RenderPass(scene, camera));
-    this.ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-    this.ao.output = GTAOPass.OUTPUT.Default;
-    this.ao.blendIntensity = settings.aoIntensity;
-    this.composer.addPass(this.ao);
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), settings.bloom, 0.3, settings.bloomThreshold));
-    const afterimage = new AfterimagePass(settings.motionPersistence);
-    this.composer.addPass(afterimage);
-    this.lens = new ShaderPass({
-      uniforms: {
-        tDiffuse: { value: null },
-        time: { value: 0 },
-        grain: { value: settings.grain },
-        vignette: { value: settings.vignette },
-        aberration: { value: settings.chromaticOffset },
-      },
-      vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, vignette, aberration;
-        varying vec2 vUv;
-        void main(){
-          vec2 offset=(vUv-.5)*aberration;
-          vec3 color=vec3(texture2D(tDiffuse,vUv+offset).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-offset).b);
-          float noise=fract(sin(dot(vUv*vec2(1234.5,761.3)+time,vec2(12.9898,78.233)))*43758.5453)-.5;
-          color+=noise*grain;
-          color*=1.-vignette*smoothstep(.15,.72,length((vUv-.5)*vec2(1.05,1.)));
-          color*=vec3(.97,.985,1.02);
-          gl_FragColor=vec4(color,1.);
-        }`,
-    });
-    this.composer.addPass(this.lens);
-    this.composer.addPass(new OutputPass());
 
-    this.dustBase = new Float32Array(settings.dustCount * 3);
-    for (let i = 0; i < settings.dustCount; i++) {
-      this.dustBase[i * 3] = (Math.random() - .5) * 6;
-      this.dustBase[i * 3 + 1] = (Math.random() - .5) * 4;
-      this.dustBase[i * 3 + 2] = -Math.random() * 8;
-    }
+    // Bloom na 1/4 rozdzielczości — wystarcza do poświaty lamp, kosztuje ułamek.
+    this.bloom = new UnrealBloomPass(
+      new THREE.Vector2(innerWidth / 2, innerHeight / 2),
+      settings.bloom,
+      settings.bloomRadius,
+      settings.bloomThreshold,
+    );
+    const setBloomSize = this.bloom.setSize.bind(this.bloom);
+    this.bloom.setSize = (width: number, height: number) =>
+      setBloomSize(Math.max(8, width >> 1), Math.max(8, height >> 1));
+    // Zabezpieczenie: pojedynczy piksel NaN/Inf nie może rozlać się bloomem na cały ekran.
+    const highPass = this.bloom.materialHighPassFilter;
+    highPass.fragmentShader = highPass.fragmentShader.replace(
+      'vec4 texel = texture2D( tDiffuse, vUv );',
+      'vec4 texel = texture2D( tDiffuse, vUv ); texel = min(max(texel, vec4(0.0)), vec4(64.0));',
+    );
+    highPass.needsUpdate = true;
+    this.composer.addPass(this.bloom);
+    this.bloom.setSize(innerWidth * this.baseRatio, innerHeight * this.baseRatio);
+
+    this.grade = new ShaderPass(
+      new THREE.RawShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        defines: { SRGB_TRANSFER: '', ACES_FILMIC_TONE_MAPPING: '' },
+        uniforms: {
+          tDiffuse: { value: null },
+          toneMappingExposure: { value: settings.exposure },
+          uTime: { value: 0 },
+          uGrain: { value: settings.grain },
+          uVignette: { value: settings.vignette },
+          uAberration: { value: settings.chromaticOffset },
+          uDistort: { value: settings.distortion },
+          uSaturation: { value: settings.saturation },
+          uTint: { value: settings.shadowTint },
+          uFlash: { value: 0 },
+          uPulse: { value: 0 },
+        },
+        vertexShader: gradeVertex,
+        fragmentShader: gradeFragment,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.composer.addPass(this.grade);
+    this.applySamples(qualityTiers[0].msaa);
+
+    const seed = new Float32Array(settings.dustCount * 4);
+    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(this.dustBase.slice(), 3));
-    this.dust = new THREE.Points(geometry, new THREE.PointsMaterial({color:'#bbc5c8',size:.018,transparent:true,opacity:settings.dustOpacity,depthWrite:false}));
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(settings.dustCount * 3), 3),
+    );
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+    this.dust = new THREE.Points(
+      geometry,
+      new THREE.ShaderMaterial({
+        uniforms: this.dustUniforms,
+        vertexShader: dustVertex,
+        fragmentShader: dustFragment,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
     this.dust.frustumCulled = false;
+    this.dust.visible = false;
+    this.dust.name = 'FlashlightDust';
+    this.dust.onBeforeRender = (_r, _s, cam) => {
+      this.dustUniforms.uCam.value.setFromMatrixPosition(cam.matrixWorld);
+      this.dustUniforms.uForward.value.set(0, 0, -1).transformDirection(cam.matrixWorld);
+      this.dustUniforms.uPixels.value =
+        this.renderer.getDrawingBufferSize(new THREE.Vector2()).y *
+        0.5 *
+        (cam as THREE.PerspectiveCamera).projectionMatrix.elements[5];
+    };
     scene.add(this.dust);
-    const hazePositions = new Float32Array(95 * 3);
-    for (let i = 0; i < 95; i++) {
-      hazePositions[i*3] = 17 + Math.random() * 5;
-      hazePositions[i*3+1] = .06 + Math.random() * .28;
-      hazePositions[i*3+2] = -52 + Math.random() * 4;
-    }
-    const hazeGeometry = new THREE.BufferGeometry();
-    hazeGeometry.setAttribute('position', new THREE.BufferAttribute(hazePositions, 3));
-    this.haze = new THREE.Points(hazeGeometry, new THREE.PointsMaterial({color:'#8eabb2',size:.42,transparent:true,opacity:settings.floorHazeOpacity,depthWrite:false}));
-    scene.add(this.haze);
-    const smokeGeometry = new THREE.BufferGeometry();
-    const smokePositions = new Float32Array(32 * 3);
-    for (let i = 0; i < 32; i++) {
-      smokePositions[i*3] = 17.9 + (Math.random()-.5)*.8;
-      smokePositions[i*3+1] = Math.random() * 1.8;
-      smokePositions[i*3+2] = -50.6 + (Math.random()-.5)*.8;
-    }
-    smokeGeometry.setAttribute('position',new THREE.BufferAttribute(smokePositions,3));
-    this.smoke = new THREE.Points(smokeGeometry,new THREE.PointsMaterial({color:'#a5aba9',size:.12,transparent:true,opacity:settings.smokeOpacity,depthWrite:false}));
-    scene.add(this.smoke);
-    const cone = new THREE.ConeGeometry(.68, 2.4, 12, 1, true);
-    for (const light of scene.children.flatMap(root => {
-      const found: THREE.Light[] = [];
-      root.traverse(object => { if (object instanceof THREE.PointLight) found.push(object); });
-      return found;
-    }).slice(0, 7)) {
-      const shaft = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({color:'#c4d2cc',transparent:true,opacity:settings.lightShaftOpacity,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
-      shaft.position.copy(light.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0,-1.2,0));
-      scene.add(shaft);
-      this.shafts.push(shaft);
-    }
   }
 
-  update(dt: number, camera: THREE.Camera, flashlight: boolean, night: boolean, powered = false): void {
+  get qualityLevel(): number {
+    return this.level;
+  }
+
+  /** Skala rozdzielczości renderu sceny względem rozmiaru płótna. */
+  get scale(): number {
+    return qualityTiers[this.level].scale;
+  }
+
+  setQuality(level: number): void {
+    level = THREE.MathUtils.clamp(level, 0, qualityTiers.length - 1);
+    const tier = qualityTiers[level];
+    const samplesChanged = this.sceneTarget.samples !== tier.msaa;
+    this.level = level;
+    this.composer.setPixelRatio(this.baseRatio * tier.scale);
+    this.bloom.enabled = tier.bloom;
+    if (samplesChanged) this.applySamples(tier.msaa);
+  }
+
+  /** RenderPass rysuje do bufora odczytu (rt2) — tylko on potrzebuje MSAA. */
+  private get sceneTarget(): THREE.WebGLRenderTarget {
+    return this.composer.renderTarget2;
+  }
+
+  private applySamples(samples: number): void {
+    this.composer.renderTarget1.samples = 0;
+    this.sceneTarget.samples = samples;
+    this.composer.renderTarget1.dispose();
+    this.sceneTarget.dispose();
+  }
+
+  update(
+    dt: number,
+    camera: THREE.Camera,
+    flashlight: boolean,
+    night: boolean,
+    _powered = false,
+    flash = 0,
+  ): void {
     this.time += dt;
-    this.lens.uniforms.time.value = this.time;
-    this.dust.visible = this.enabled && night && flashlight;
-    this.haze.visible = this.enabled && night;
-    this.smoke.visible = this.enabled && night && powered;
-    for (const shaft of this.shafts) shaft.visible = this.enabled && night && powered;
-    if (this.smoke.visible) {
-      const positions = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < positions.count; i++) {
-        const height = (positions.getY(i) + dt * .16) % 1.8;
-        positions.setXYZ(i, positions.getX(i) + dt * settings.wind, height, positions.getZ(i));
-      }
-      positions.needsUpdate = true;
-    }
-    if (!this.dust.visible) return;
-    this.dust.position.copy(camera.getWorldPosition(new THREE.Vector3()));
-    this.dust.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));
-    const positions = this.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < positions.count; i++) {
-      const z = this.dustBase[i * 3 + 2];
-      positions.setXYZ(i, this.dustBase[i * 3] + Math.sin(this.time*.23+i)*settings.wind,
-        this.dustBase[i * 3+1] + Math.sin(this.time*.34+i*2)*.07, z);
-    }
-    positions.needsUpdate = true;
+    this.dustUniforms.uTime.value = this.time;
+    this.dust.visible = night && flashlight;
+    const uniforms = this.grade.uniforms;
+    uniforms.uTime.value = this.time;
+    uniforms.uFlash.value = flash;
+    uniforms.uPulse.value = Math.sin(this.time * 1.7);
+    // Dzień jest mniej ponury: słabsza winieta i ziarno.
+    uniforms.uVignette.value = settings.vignette * (night ? 1 : 0.7);
+    uniforms.uGrain.value = settings.grain * (night ? 1 : 0.8);
+    void camera;
   }
 
-  render(dt: number): void { this.composer.render(dt); }
+  render(dt: number): void {
+    this.composer.render(dt);
+  }
+
   resize(width: number, height: number): void {
     this.composer.setSize(width, height);
-    this.ao.setSize(width, height);
   }
+
   setEnabled(value: boolean): void {
     this.enabled = value;
-    localStorage.setItem('postprocessing', value ? 'on' : 'off');
-    if (!value) this.dust.visible = false;
+    try {
+      localStorage.setItem('postprocessing', value ? 'on' : 'off');
+    } catch {
+      /* tryb prywatny */
+    }
   }
 }

@@ -62,5 +62,6 @@ export function schoolFixture(): SchoolWorld {
     labels: new Map(),
     lights: new Map(),
     characters: [],
+    monster: { model: new THREE.Group(), clips: [] },
   });
 }

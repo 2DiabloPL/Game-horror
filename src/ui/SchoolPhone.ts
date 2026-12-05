@@ -15,6 +15,8 @@ export class SchoolPhone {
   private readonly video: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly pointer = new THREE.Raycaster();
   private channel: number | null = null;
+  /** Jasność ekranu: w dzień zwykła, w nocy mocno przygaszona, żeby nie oślepiała w ciemnej szkole. */
+  private brightness = 0.8;
   readonly screen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 
   constructor(
@@ -180,7 +182,16 @@ export class SchoolPhone {
     this.appTexture.needsUpdate = true;
   }
 
+  private dim(dt: number, morning: boolean): void {
+    this.brightness = THREE.MathUtils.damp(this.brightness, morning ? 0.8 : 0.34, 3, dt);
+    // Lekko zielonkawy odcień, jak w chłodnym ekranie telefonu w ciemności.
+    const b = this.brightness;
+    for (const mesh of [this.screen, this.cameraScreen, this.video])
+      mesh.material.color.setRGB(b * 0.93, b, b * 0.97);
+  }
+
   update(dt: number, morning: boolean, xr: boolean, available = true): void {
+    this.dim(dt > 0 ? dt : 1 / 60, morning);
     const held = this.item.holder !== null;
     this.hand.visible = !xr;
     if (!available) {

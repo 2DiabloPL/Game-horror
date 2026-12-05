@@ -1,0 +1,59 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (30.0968ms)
+✔ fuel hose length is limited and only the generator fuel input accepts it (138.3652ms)
+✔ small plugs reject a wrong color and snap to their matching sockets (9.4878ms)
+✔ desktop aim tolerates a small socket miss and cannot select a socket through a wall (54.9036ms)
+✔ releasing a nearby cable docks it and restart restores the plugs (16.2429ms)
+✔ the supply lead is one continuous cable between both A and B ends (79.0007ms)
+✔ location comments survive reopening, editing and deletion without changing coordinates (48.8476ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (5.4318ms)
+✔ generator is completely silent before starting and outside its room (5.8113ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (5.9039ms)
+✔ generator comes from the source school and its old shell stays hidden (20.3635ms)
+✔ removed knocking and engine tracks never reach the audio loader (8.0139ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (7.4187ms)
+✔ new school retains every task reference and all interaction hitboxes (5.0426ms)
+✔ authored right staircase connects the upper floors in both directions (7703.5486ms)
+✔ authored basement staircase allows descending and returning (2399.8933ms)
+✔ task routes through the imported rooms remain traversable (24846.5432ms)
+✔ exported task objects complete hose, cables, starter, terminal and escape (28.7203ms)
+✔ entrance steps lead into school and the opened exit reaches the ending zone (1410.6203ms)
+✔ sprinting at twenty frames per second climbs the authored entrance steps (85.2144ms)
+✔ source glazing preserves alpha and opaque window frames (2.8335ms)
+✔ window export preserves multiple material groups and UV coordinates (0.8843ms)
+✔ one source school is published with no legacy building meshes (22.1364ms)
+✔ all four approved location comments are recorded in the playable export (12.4122ms)
+✔ the generator is grounded at the marker and enlarged while retaining the approved location (4.2548ms)
+✔ the complete cable panel and its plugs are beside the wire marker (1.9796ms)
+✔ Big Door slides completely before turning and closes in the reverse order (34.4882ms)
+✔ the closed Big Door blocks the player and opens a traversable entrance (2384.8334ms)
+✔ the former eastern passage has a solid wall again (5.0018ms)
+✔ the western staircase connects the intended basement entrance to the ground floor (2889.701ms)
+✔ drawing after world reset never restores the old floating phone label (61.1485ms)
+✔ facades use the source materials and packed textures (4.3092ms)
+✔ unlit source materials do not emit white light (4.1606ms)
+✔ story requires phone, seat, waking and flashlight in this order (3.6748ms)
+✔ fuel hose connects once during the generator task and is required before starting (1.1046ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (1.9588ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (1.5853ms)
+✔ both authored staircases keep their rendered mesh as their collider (6.4436ms)
+✔ player stays on floor and cannot walk through a wall (116.4414ms)
+✔ starter counts fast extension once and rearms after return (1.2079ms)
+✔ VR floor sampling follows head offset rather than playspace origin (5.3654ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (32.1178ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (93.9186ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (16.5914ms)
+✔ a low ceiling stops the rise and the player returns to the floor (34.3329ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (19.4515ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (9.4829ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46971.4218

@@ -1,0 +1,3 @@
+src/puzzles/GeneratorPuzzle.ts 608ms
+src/effects/DialoguePlayback.ts 51ms
+src/game/SchoolDialogue.ts 48ms

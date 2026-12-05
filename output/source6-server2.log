@@ -1,0 +1,42 @@
+
+> blackout-web@0.4.0 dev
+> vite --host 0.0.0.0 --port 5177 --bypass-lock
+
+23:02:03 [vite] (client) Re-optimizing dependencies because vite config has changed
+PIN do gry dla gości z sieci: 05704123
+
+  VITE v8.4.0  ready in 481 ms
+
+  ➜  Local:   http://localhost:5177/
+  ➜  Network: http://192.168.4.67:5177/  Wi-Fi
+23:03:32 [vite] (client) hmr update /src/style.css
+23:03:32 [vite] (client) page reload src/main.ts
+23:03:32 [vite] (client) page reload src/effects/SchoolRadio.ts
+23:03:32 [vite] (client) page reload src/game/SchoolGame.ts
+23:04:16 [vite] (client) hmr update /src/style.css
+23:04:16 [vite] (client) hmr update /src/style.css
+23:04:16 [vite] (client) hmr update /src/style.css
+23:04:31 [vite] (client) page reload src/effects/SchoolRadio.ts
+23:07:46 [vite] (client) hmr update /src/style.css
+23:08:24 [vite] (client) hmr update /src/style.css
+23:08:24 [vite] (client) hmr update /src/style.css
+23:08:24 [vite] (client) hmr update /src/style.css
+23:08:24 [vite] (client) hmr update /src/style.css
+23:08:53 [vite] (client) hmr update /src/style.css
+23:08:53 [vite] (client) hmr update /src/style.css
+23:08:54 [vite] (client) hmr update /src/style.css
+23:09:13 [vite] (client) hmr update /src/style.css
+23:09:49 [vite] (client) hmr update /src/style.css
+23:10:08 [vite] (client) hmr update /src/style.css
+23:10:25 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:19 [vite] (client) hmr update /src/style.css
+23:11:27 [vite] (client) hmr update /src/style.css
+23:12:52 [vite] (client) hmr update /src/style.css
+23:12:52 [vite] tools/schoolModelPlugin.ts changed, restarting server...
+23:12:52 [vite] (client) hmr update /src/style.css
+Wykryto nowy model szkoĹ‚y. EksportujÄ™ go do gryâ€¦

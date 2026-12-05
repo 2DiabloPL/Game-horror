@@ -201,7 +201,9 @@ for o in selected:
   p=basis@o.matrix_world.translation;n=new('Light '+o.name,p,light=dict(type=2,color=dict(r=1,g=.91,b=.75),intensity=2.2,range=8,angle=70));data['director']['BuildingLights'].append(n['id'])
  if o.name.startswith('Camera Pitch.'):
   p=basis@o.matrix_world.translation;direction=(basis@o.matrix_world).to_3x3()@Vector((1,0,0));direction.normalize();p+=direction*.08;direction.y-=.25
-  q=direction.to_track_quat('-Z','Y');data['securityCameras'].append(dict(name='KAM '+o.name.split('.')[-1],position=list(p),rotation=[q.x,q.y,q.z,q.w],floor=max(i for i,f in enumerate(floors) if p.y>=f),fov=72))
+  q=direction.to_track_quat('-Z','Y')
+  floor=max((i for i,f in enumerate(floors) if p.y>=f),default=0)
+  data['securityCameras'].append(dict(name='KAM '+o.name.split('.')[-1],position=list(p),rotation=[q.x,q.y,q.z,q.w],floor=floor,fov=72))
 screen=new('Monitoring screen',[32.37,4.85,13.48]);screen['rotation']=[0,.70710678,0,.70710678];data['director']['MonitoringScreen']=screen['id']
 screen['active']=False
 def zone(k,p,size):

@@ -1,0 +1,319 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ location comments survive reopening, editing and deletion without changing coordinates (37.1607ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (2.9489ms)
+✔ generator is completely silent before starting and outside its room (1.9962ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (3.0539ms)
+✔ generator imports each named part once and remains human-sized in world space (43.3657ms)
+✔ removed knocking and engine tracks never reach the audio loader (3.9478ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (4.1164ms)
+✖ source school replaces the old building and keeps player/task anchors on the new floors (1.4914ms)
+✖ actual imported collisions allow basement-to-first-floor stairs in both directions (106.3673ms)
+✖ annotated rooms, basement stairs and all puzzle positions remain accessible (1891.2477ms)
+✖ classroom staircase connects the ground floor to the top floor in both directions (57.3474ms)
+✖ opposite classroom staircase connects its landings in both directions (979.563ms)
+✖ both stairwells reach the top floor without leaving open authoring holes (214.9452ms)
+✖ the stairwell at note 6 and its counterpart connect every storey in both directions (63.3006ms)
+✖ annotations place classroom, office, entry door and basement at the selected locations (4.6964ms)
+✖ exported school windows preserve Blender glass alpha (29.8133ms)
+✖ window export retains the glass and rubber faces from both supported source layouts (25.3302ms)
+✖ authored school additions are included in the playable export (29.9909ms)
+✔ drawing after world reset never restores the old floating phone label (21.9072ms)
+✔ entrance walls and columns share the facade plaster material (27.7632ms)
+✔ story requires phone, seat, waking and flashlight in this order (1.9296ms)
+✔ fuel respects cap, distance, tilt and frame-independent duration (1.296ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (0.7657ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (0.5683ms)
+✖ classroom stair shafts have no old walls crossing the flights above the basement cut (402.3501ms)
+✔ top-floor stairwell dado ends at a level 1.2 metres above the floor (348.2281ms)
+✖ corridor side of the stair partition keeps its original wall finish (337.2704ms)
+✖ stair flights and landings use the same terrazzo finish with UVs (375.6373ms)
+✖ basement landing is enclosed against the outdoor terrain (351.0076ms)
+✔ floor landings close the outer corner and have no overlapping entrance slab (352.4029ms)
+✖ half landings extend to the window wall without a drop beside the flights (323.0308ms)
+✔ player stays on floor and cannot walk through a wall (32.4776ms)
+✔ starter counts fast extension once and rearms after return (0.8026ms)
+✔ VR floor sampling follows head offset rather than playspace origin (1.2497ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (11.5198ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (5.1167ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (4.1186ms)
+✔ a low ceiling stops the rise and the player returns to the floor (1.7224ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (3.0826ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (1.4373ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 24
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5248.0883
+
+✖ failing tests:
+
+test at src\game\SchoolBuilding.test.ts:9:1
+✖ source school replaces the old building and keeps player/task anchors on the new floors (1.4914ms)
+  TypeError: Cannot read properties of undefined (reading 'visible')
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:11:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.start (node:internal/test_runner/test:1177:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)
+
+test at src\game\SchoolBuilding.test.ts:47:1
+✖ actual imported collisions allow basement-to-first-floor stairs in both directions (106.3673ms)
+  AssertionError [ERR_ASSERTION]: floor at -26.3,1.68,-38.9 is 1.5311838168816623
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:41:12)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:50:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:70:1
+✖ annotated rooms, basement stairs and all puzzle positions remain accessible (1891.2477ms)
+  AssertionError [ERR_ASSERTION]: floor at 24.57246,1.68,38.65 is 0.020000167932931107
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:41:12)
+      at follow (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:73:41)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:76:2)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:81:1
+✖ classroom staircase connects the ground floor to the top floor in both directions (57.3474ms)
+  AssertionError [ERR_ASSERTION]: floor at 26.3,5.24,38.65 is 0.0200001729273723
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:41:12)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:90:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:94:1
+✖ opposite classroom staircase connects its landings in both directions (979.563ms)
+  AssertionError [ERR_ASSERTION]: blocked to 25.55,5.24,-33.8 at 25.55,2.735541548667088,-36.87039999999995
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:36:12)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:103:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:107:1
+✖ both stairwells reach the top floor without leaving open authoring holes (214.9452ms)
+  AssertionError [ERR_ASSERTION]: floor at -26,1.68,40.25 is 0.01999937062032678
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:41:12)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:121:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:130:1
+✖ the stairwell at note 6 and its counterpart connect every storey in both directions (63.3006ms)
+  AssertionError [ERR_ASSERTION]: floor at 26.3,1.68,38.65 is 0.0200001729273723
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:41:12)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:143:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolBuilding.test.ts:148:1
+✖ annotations place classroom, office, entry door and basement at the selected locations (4.6964ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(seat.z>34 && seat.z<40 && seat.x>8 && seat.x<18)
+  
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:150:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolGlass.test.ts:5:1
+✖ exported school windows preserve Blender glass alpha (29.8133ms)
+  TypeError: Cannot read properties of undefined (reading 'color')
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolGlass.test.ts:8:28)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.start (node:internal/test_runner/test:1177:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)
+
+test at src\game\SchoolGlass.test.ts:13:1
+✖ window export retains the glass and rubber faces from both supported source layouts (25.3302ms)
+  TypeError: Cannot read properties of undefined (reading 'groups')
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolGlass.test.ts:15:61)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)
+
+test at src\game\SchoolImport.test.ts:5:1
+✖ authored school additions are included in the playable export (29.9909ms)
+  AssertionError [ERR_ASSERTION]: Spocznik piętra L
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolImport.test.ts:12:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.start (node:internal/test_runner/test:1177:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolStairs.test.ts:6:1
+✖ classroom stair shafts have no old walls crossing the flights above the basement cut (402.3501ms)
+  AssertionError [ERR_ASSERTION]: wall crosses left stair shaft at height 6
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolStairs.test.ts:19:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.start (node:internal/test_runner/test:1177:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolStairs.test.ts:48:1
+✖ corridor side of the stair partition keeps its original wall finish (337.2704ms)
+  AssertionError [ERR_ASSERTION]: source:WNĘTRZE | Delikatna lamperia szałwiowa
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolStairs.test.ts:80:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolStairs.test.ts:92:1
+✖ stair flights and landings use the same terrazzo finish with UVs (375.6373ms)
+  TypeError: Cannot read properties of undefined (reading 'geometry')
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolStairs.test.ts:103:55)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7)
+
+test at src\game\SchoolStairs.test.ts:115:1
+✖ basement landing is enclosed against the outdoor terrain (351.0076ms)
+  AssertionError [ERR_ASSERTION]: open basement rear wall at 27.2,2.9
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolStairs.test.ts:125:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at src\game\SchoolStairs.test.ts:163:1
+✖ half landings extend to the window wall without a drop beside the flights (323.0308ms)
+  AssertionError [ERR_ASSERTION]: missing landing at 23.1,1.68,40
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolStairs.test.ts:174:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

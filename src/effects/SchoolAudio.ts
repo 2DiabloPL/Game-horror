@@ -3,6 +3,7 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
 import type { Speaker, VoiceLine } from '../game/SchoolDialogue';
 import { generatorGain } from './GeneratorSound';
+import { radioize } from './RadioVoice';
 
 export class SchoolAudio {
   private listener = new THREE.AudioListener();
@@ -52,8 +53,20 @@ export class SchoolAudio {
     this.speaker = line.speaker;
     if (!this.buffers.has(file))
       this.buffers.set(file, new THREE.AudioLoader().loadAsync('/assets/' + file));
+    // Głos TK idzie przez krótkofalówkę: wąskie pasmo, szum i „kssh”.
+    const key = line.speaker === 'TK' ? 'radio:' + file : file;
+    if (!this.buffers.has(key))
+      this.buffers.set(
+        key,
+        this.buffers.get(file)!.then((voice) =>
+          radioize(voice).catch((error) => {
+            console.warn('Efekt krótkofalówki niedostępny', error);
+            return voice;
+          }),
+        ),
+      );
     try {
-      const buffer = await this.buffers.get(file)!;
+      const buffer = await this.buffers.get(key)!;
       if (request !== this.voiceRequest || !this.unlocked) return;
       const source = transmitter ? this.deskRadio : this.voice;
       transmitter?.add(source);
@@ -62,6 +75,7 @@ export class SchoolAudio {
       source.setBuffer(buffer).play();
     } catch (error) {
       this.buffers.delete(file);
+      this.buffers.delete(key);
       console.warn('Nie udało się odtworzyć dialogu', file, error);
     }
   }

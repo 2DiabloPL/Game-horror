@@ -1,0 +1,44 @@
+
+> blackout-web@0.4.0 dev
+> vite --host 0.0.0.0 --port 5175 --bypass-lock
+
+PIN do gry dla gości z sieci: 31751377
+
+  VITE v8.4.0  ready in 2887 ms
+
+  ➜  Local:   http://localhost:5175/
+  ➜  Network: http://192.168.4.67:5175/  Wi-Fi
+00:35:04 [vite] (client) hmr update /src/style.css
+00:35:05 [vite] (client) hmr update /src/style.css
+00:35:05 [vite] (client) hmr update /src/style.css
+00:35:05 [vite] (client) page reload src/interactions/PlayerActions.ts
+00:35:06 [vite] (client) hmr update /src/style.css
+00:36:17 [vite] (client) page reload src/game/SchoolDialogue.ts
+00:36:17 [vite] (client) hmr update /src/style.css
+00:38:38 [vite] (client) page reload src/puzzles/GeneratorPuzzle.ts
+00:38:38 [vite] (client) page reload src/effects/DialoguePlayback.ts
+00:38:38 [vite] (client) hmr update /src/style.css
+00:38:38 [vite] (client) hmr update /src/style.css
+00:38:38 [vite] (client) hmr update /src/style.css
+00:38:50 [vite] (client) page reload src/puzzles/GeneratorPuzzle.ts
+00:38:50 [vite] (client) page reload src/effects/DialoguePlayback.ts
+00:38:50 [vite] (client) page reload src/game/SchoolDialogue.ts
+00:43:55 [vite] (client) hmr update /src/style.css
+01:03:25 [vite] tools/schoolModelPlugin.ts changed, restarting server...
+Wykryto nowy model szkoły. Eksportuję go do gry…
+01:03:37 [vite] (client) hmr update /src/style.css
+Wykryto nowy model szkoły. Eksportuję go do gry…
+01:05:15 [vite] (client) hmr update /src/style.css
+01:05:16 [vite] (client) hmr update /src/style.css
+01:05:17 [vite] (client) hmr update /src/style.css
+SCHOOL_EXPORTED 1375 meshes 56750864 bytes 21 packed images
+01:05:18 [vite] Eksport szkoły nie odpowiada plikowi źródłowemu.
+01:05:18 [vite] server restart failed
+01:05:29 [vite] (client) hmr update /src/style.css
+01:05:29 [vite] (client) hmr update /src/style.css
+01:05:30 [vite] (client) hmr update /src/style.css
+01:05:30 [vite] (client) hmr update /src/style.css
+01:05:31 [vite] (client) hmr update /src/style.css
+01:05:32 [vite] (client) hmr update /src/style.css
+SCHOOL_EXPORTED 1375 meshes 56750864 bytes 21 packed images
+Error: Eksport szkoły nie odpowiada plikowi źródłowemu.

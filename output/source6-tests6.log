@@ -1,0 +1,65 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ location comments survive reopening, editing and deletion without changing coordinates (27.9793ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (3.5604ms)
+✔ generator is completely silent before starting and outside its room (1.5378ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (2.9868ms)
+✔ generator comes from the source school and its old shell stays hidden (7.3822ms)
+✔ removed knocking and engine tracks never reach the audio loader (2.905ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (2.0588ms)
+✔ new school retains every task reference and all interaction hitboxes (1.4857ms)
+✔ authored right staircase connects the upper floors in both directions (1062.1935ms)
+✔ authored basement staircase allows descending and returning (526.844ms)
+✖ task routes through the imported rooms remain traversable (2403.3348ms)
+✔ exported task objects complete fuel, cables, starter, terminal and escape (10.1373ms)
+✔ source glazing preserves alpha and opaque window frames (1.6793ms)
+✔ window export preserves multiple material groups and UV coordinates (0.5556ms)
+✔ one source school is published with no legacy building meshes (9.1399ms)
+✔ drawing after world reset never restores the old floating phone label (14.3409ms)
+✔ facades use the source materials and packed textures (2.3241ms)
+✔ unlit source materials do not emit white light (2.0687ms)
+✔ story requires phone, seat, waking and flashlight in this order (1.5281ms)
+✔ fuel respects cap, distance, tilt and frame-independent duration (0.8133ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (0.5855ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (0.446ms)
+✔ both authored staircases keep their rendered mesh as their collider (3.1498ms)
+✔ player stays on floor and cannot walk through a wall (16.9881ms)
+✔ starter counts fast extension once and rearms after return (0.6766ms)
+✔ VR floor sampling follows head offset rather than playspace origin (0.7002ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (6.438ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (3.5583ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (3.0467ms)
+✔ a low ceiling stops the rise and the player returns to the floor (2.4193ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (1.6587ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (0.8906ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 31
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5320.3147
+
+✖ failing tests:
+
+test at src\game\SchoolBuilding.test.ts:22:1
+✖ task routes through the imported rooms remain traversable (2403.3348ms)
+  AssertionError [ERR_ASSERTION]: height 22.009630670612438,-3.743204098600158,-39.39996918185404 expected 0.02
+      at walk (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:15:475)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:24:181)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
