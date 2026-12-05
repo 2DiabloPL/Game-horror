@@ -24,8 +24,6 @@ Zaczynasz w zwykłej szkole. Sprawdzasz plan lekcji w telefonie, trafiasz do sal
 - **Rozwiązuj zagadki przez interakcję z obiektami**: chwytaj, przenoś i podłączaj elementy.
 - **Graj na PC** w przeglądarce, bez instalowania osobnego klienta.
 
-> [!NOTE]
-> Docelowa wersja będzie dostępna na PC. Tryb VR i podgląd kamer nie będą dostępne.
 
 ## 🚀 Szybki start
 
