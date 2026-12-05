@@ -129,6 +129,10 @@ export class PlayerActions {
 
   primary(): void {
     if (this.game.drive.active) return;
+    if (this.game.running && this.game.cutscene.presentation.active) {
+      this.game.cutscene.presentation.advance();
+      return;
+    }
     if (!this.game.running || this.game.vr.active || this.game.run.phase === 'blackout')
       return;
     const held = this.game.grabs.held[2];

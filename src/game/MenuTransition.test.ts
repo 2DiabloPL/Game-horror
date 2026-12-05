@@ -23,3 +23,20 @@ test('arrival waits three seconds for black, then for scene and audio before thr
   finishFrame(); await task;
   assert.deepEqual(calls, ['fade:1:3000', 'switch', 'fade:0:3000']);
 });
+
+test('ending shows newspaper, waits five seconds and fades to the credits', async () => {
+  const transitions = Object.create(ScreenTransitions.prototype) as any;
+  const calls: string[] = [];
+  Object.assign(transitions, {
+    generation: 0, xr: false,
+    ending: { style: { display: 'none' } }, credits: { style: { display: 'none' } },
+    posterPlane: { visible: false }, creditsPlane: { visible: false }, posterBackdrop: { visible: false },
+    fade: async (target: number, duration: number) => { calls.push(`fade:${target}:${duration}`); },
+    wait: async (duration: number) => { calls.push(`wait:${duration}`); },
+    slideCredits: async (duration: number) => { calls.push(`slide:${duration}`); },
+  });
+  await transitions.finish(() => calls.push('newspaper'));
+  assert.deepEqual(calls, ['fade:1:1000', 'newspaper', 'fade:0:3000', 'wait:5000', 'fade:1:3000', 'slide:2500']);
+  assert.equal(transitions.ending.style.display, 'none');
+  assert.equal(transitions.credits.style.display, 'flex');
+});

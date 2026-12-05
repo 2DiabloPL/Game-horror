@@ -4,8 +4,11 @@ import * as THREE from 'three';
 export class ScreenTransitions {
   private readonly shade = document.createElement('div');
   private readonly ending = document.createElement('section');
+  private readonly credits = document.createElement('section');
+  private readonly creditsText = document.createElement('div');
   private readonly defeat = document.createElement('section');
   private readonly defeatPlane: THREE.Mesh;
+  private readonly creditsPlane: THREE.Mesh;
   private readonly fadeMaterial = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
   private readonly posterMaterial: THREE.MeshBasicMaterial;
   private readonly fadePlane: THREE.Mesh;
@@ -26,6 +29,20 @@ export class ScreenTransitions {
     restart.style.cssText = 'position:absolute;right:24px;bottom:24px;padding:12px 20px;background:#1a1a1a;color:white;border:1px solid #aaa;border-radius:4px;cursor:pointer';
     restart.addEventListener('click', reset);
     this.ending.append(picture, restart);
+    this.credits.style.cssText = 'position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;z-index:1999;color:#eee;font:clamp(1.3rem,3vw,2.1rem) Georgia,serif;text-align:center';
+    this.credits.style.overflow = 'hidden';
+    this.creditsText.style.cssText = 'display:flex;flex-direction:column;gap:18px;align-items:center;transform:translateY(100vh)';
+    const creditsTitle = document.createElement('h1');
+    creditsTitle.textContent = 'Wyrwane Kontakty IX LO';
+    creditsTitle.style.cssText = 'font:inherit;font-weight:bold;margin:0 0 24px';
+    this.creditsText.append(creditsTitle);
+    for (const name of ['Maciej Jasiński', 'Gabriel Góreczny', 'Antoni Pilarski']) {
+      const line = document.createElement('div'); line.textContent = name; this.creditsText.append(line);
+    }
+    this.credits.append(this.creditsText);
+    const creditsRestart = restart.cloneNode(true) as HTMLButtonElement;
+    creditsRestart.addEventListener('click', reset);
+    this.credits.append(creditsRestart);
     this.defeat.style.cssText = 'position:fixed;inset:0;background:#080808;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:1999;color:#eee;font-family:Georgia,serif;text-align:center;gap:22px';
     const title = document.createElement('h1');
     title.textContent = 'KONIEC GRY';
@@ -38,7 +55,22 @@ export class ScreenTransitions {
     retry.style.cssText = 'padding:13px 24px;background:#1a1a1a;color:white;border:1px solid #999;border-radius:4px;cursor:pointer';
     retry.addEventListener('click', reset);
     this.defeat.append(title, text, retry);
-    document.body.append(this.ending, this.defeat, this.shade);
+    document.body.append(this.ending, this.credits, this.defeat, this.shade);
+    const creditsCanvas = document.createElement('canvas');
+    creditsCanvas.width = 1024; creditsCanvas.height = 512;
+    const creditsContext = creditsCanvas.getContext('2d');
+    if (creditsContext) {
+      creditsContext.fillStyle = '#000'; creditsContext.fillRect(0, 0, 1024, 512);
+      creditsContext.fillStyle = '#eee'; creditsContext.textAlign = 'center'; creditsContext.font = 'bold 52px Georgia';
+      creditsContext.fillText('Wyrwane Kontakty IX LO', 512, 100);
+      creditsContext.font = '48px Georgia';
+      ['Maciej Jasiński', 'Gabriel Góreczny', 'Antoni Pilarski'].forEach((name, i) => creditsContext.fillText(name, 512, 220 + i * 80));
+    }
+    const creditsTexture = new THREE.CanvasTexture(creditsCanvas);
+    creditsTexture.colorSpace = THREE.SRGBColorSpace;
+    this.creditsPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .85), new THREE.MeshBasicMaterial({ map: creditsTexture, depthTest: false, depthWrite: false }));
+    this.creditsPlane.position.z = -1; this.creditsPlane.renderOrder = 20001; this.creditsPlane.frustumCulled = false;
+    camera.add(this.creditsPlane);
     const defeatCanvas = document.createElement('canvas');
     defeatCanvas.width = 1024; defeatCanvas.height = 512;
     const ctx = defeatCanvas.getContext('2d');
@@ -77,8 +109,9 @@ export class ScreenTransitions {
     this.xr = active;
     this.fadePlane.visible = active && this.fadeMaterial.opacity > 0;
     this.posterPlane.visible = active && this.ending.style.display !== 'none';
+    this.creditsPlane.visible = active && this.credits.style.display !== 'none';
     this.defeatPlane.visible = active && this.defeat.style.display !== 'none';
-    this.posterBackdrop.visible = this.posterPlane.visible || this.defeatPlane.visible;
+    this.posterBackdrop.visible = this.posterPlane.visible || this.defeatPlane.visible || this.creditsPlane.visible;
   }
   private fade(target: number, duration: number, generation: number): Promise<void> {
     const start = this.fadeMaterial.opacity;
@@ -92,6 +125,27 @@ export class ScreenTransitions {
         this.shade.style.opacity = String(value);
         this.fadePlane.visible = this.xr && value > 0;
         if (t < 1) requestAnimationFrame(frame); else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+  private wait(duration: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, duration));
+  }
+  private slideCredits(duration: number, generation: number): Promise<void> {
+    const began = performance.now();
+    this.fadeMaterial.opacity = 0;
+    this.shade.style.opacity = '0';
+    this.fadePlane.visible = false;
+    this.creditsText.style.transform = 'translateY(100vh)';
+    this.creditsPlane.position.y = -1.5;
+    return new Promise(resolve => {
+      const frame = (now: number) => {
+        if (generation !== this.generation) { resolve(); return; }
+        const progress = THREE.MathUtils.smoothstep(Math.min(1, (now - began) / duration), 0, 1);
+        this.creditsText.style.transform = `translateY(${(1 - progress) * 100}vh)`;
+        this.creditsPlane.position.y = -1.5 * (1 - progress);
+        if (progress < 1) requestAnimationFrame(frame); else resolve();
       };
       requestAnimationFrame(frame);
     });
@@ -127,6 +181,17 @@ export class ScreenTransitions {
     this.posterBackdrop.visible = this.xr;
     onBlack();
     await this.fade(0, 3000, generation);
+    if (generation !== this.generation) return;
+    await this.wait(5000);
+    if (generation !== this.generation) return;
+    await this.fade(1, 3000, generation);
+    if (generation !== this.generation) return;
+    this.ending.style.display = 'none';
+    this.posterPlane.visible = false;
+    this.credits.style.display = 'flex';
+    this.creditsPlane.visible = this.xr;
+    this.posterBackdrop.visible = this.xr;
+    await this.slideCredits(2500, generation);
   }
   async gameOver(onBlack: () => void): Promise<void> {
     const generation = ++this.generation;
@@ -141,6 +206,9 @@ export class ScreenTransitions {
   reset(): void {
     this.generation++;
     this.ending.style.display = 'none';
+    this.credits.style.display = 'none';
+    this.creditsPlane.visible = false;
+    this.creditsPlane.position.y = 0;
     this.defeat.style.display = 'none';
     this.defeatPlane.visible = false;
     this.posterPlane.visible = false;

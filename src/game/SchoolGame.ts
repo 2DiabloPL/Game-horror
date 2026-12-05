@@ -424,7 +424,7 @@ export class SchoolGame {
       );
     this.hud.update(
       this.run,
-      running ? this.actions.prompt() : '',
+      running ? (this.cutscene.presentation.active ? 'LPM — następny slajd' : this.actions.prompt()) : '',
       running && this.elapsed < this.noteUntil ? this.note : '',
       this.radio.routeObjective,
       running ? this.radio.subtitle : null,
