@@ -1,6 +1,4 @@
-/** Tuning knobs for the visual layer. Wszystkie wartości są w jednym miejscu, żeby łatwo dostroić klimat. */
 export const atmosphere = {
-  // --- obraz (postprocessing) ---
   exposure: 1.12,
   bloom: 0.35,
   bloomRadius: 0.62,
@@ -13,7 +11,6 @@ export const atmosphere = {
   shadowTint: 1,
   msaaSamples: 4,
 
-  // --- pogoda ---
   rainDrops: 4200,
   rainSpeed: 12,
   rainLength: 0.62,
@@ -29,7 +26,6 @@ export const atmosphere = {
   lightningMin: 11,
   lightningMax: 26,
 
-  // --- światła i pył ---
   dustCount: 140,
   dustOpacity: 0.32,
   lampIntensity: 0.8,
@@ -45,17 +41,14 @@ export const atmosphere = {
   dayLampScale: 0.7,
   dayAmbient: 1.05,
   sunBoost: 1.9,
-  /** Kierunek światła słonecznego (dokąd świeci). Skośny daje plamy światła pod oknami. */
   sunDirection: [-0.5, -0.55, -0.55],
   cheapMaterials: true,
   lampFlicker: 0.09,
   faultyLampEvery: 5,
 
-  // --- kamera ---
   bobWalk: 0.027,
   bobSprint: 0.045,
   sway: 0.006,
-  // Boczne kołysanie przy chodzeniu: przesunięcie (m) i przechył (rad).
   sideWalk: 0.005,
   sideSprint: 0.009,
   rollWalk: 0.002,

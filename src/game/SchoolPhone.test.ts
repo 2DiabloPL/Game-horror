@@ -5,8 +5,6 @@ import { SchoolPhone } from '../ui/SchoolPhone';
 import { SchoolItem } from '../interactions/SchoolItem';
 
 test('drawing after world reset never restores the old floating phone label', () => {
-  // Only raster drawing is stubbed; visibility, transforms, grab state and
-  // the reset/draw lifecycle use the real Three.js objects and phone component.
   const previous = globalThis.document;
   globalThis.document = {
     createElement: () => ({
@@ -36,7 +34,7 @@ test('drawing after world reset never restores the old floating phone label', ()
       channels: ['Wejście', 'Korytarz', 'Piwnica'],
       texture: (index) => textures[index],
     });
-    legacyLabel.visible = true; // SchoolWorld restores original scene visibility.
+    legacyLabel.visible = true;
     item.holder = 2;
     phone.update(0.5, true, false);
     phone.advance(true);

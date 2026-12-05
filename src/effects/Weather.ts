@@ -36,7 +36,6 @@ export class SkyMask {
   constructor(private world: SchoolWorld) {
     const bounds = new THREE.Box3();
     for (const mesh of world.solids) bounds.expandByObject(mesh);
-    // Zabezpieczenie przed pojedynczym wielkim obiektem.
     const center = bounds.getCenter(new THREE.Vector3());
     const size = bounds.getSize(new THREE.Vector3());
     size.x = Math.min(size.x, 260);
@@ -63,7 +62,6 @@ export class SkyMask {
     this.raycaster.far = this.top + 60;
   }
 
-  /** 0 pod dachem, 1 pod otwartym niebem; przed zakończeniem skanu zakładamy otwartą przestrzeń. */
   sample(x: number, z: number): number {
     if (!this.ready) return 1;
     const ix = Math.floor(x - this.minX);
@@ -72,7 +70,6 @@ export class SkyMask {
     return this.data[iz * this.width + ix] / 255;
   }
 
-  /** Jeden kawałek skanu. Zwraca true, gdy maska jest gotowa. */
   step(budget = 360): boolean {
     if (this.ready) return true;
     if (this.cursor === 0) {
@@ -86,7 +83,6 @@ export class SkyMask {
       const z = (this.cursor / this.width) | 0;
       const px = this.minX + x + 0.5;
       const pz = this.minZ + z + 0.5;
-      // Tylko bryły, nad którymi leży ta komórka — reszta nie może zasłonić nieba.
       this.candidates.length = 0;
       for (let i = 0; i < this.boxes.length; i++) {
         const box = this.boxes[i];
@@ -105,7 +101,6 @@ export class SkyMask {
   }
 
   private finish(): void {
-    // Za grunt przyjmujemy dolny kwartyl wysokości pierwszego trafienia.
     const samples: number[] = [];
     for (let i = 0; i < this.heights.length; i += 7)
       if (this.heights[i] > -1e8) samples.push(this.heights[i]);
@@ -113,7 +108,6 @@ export class SkyMask {
     const ground = samples.length ? samples[Math.floor(samples.length * 0.3)] : 0;
     for (let i = 0; i < this.heights.length; i++)
       this.data[i] = this.heights[i] > ground + 3 ? 0 : 255;
-    // Lekkie rozmycie krawędzi, żeby deszcz nie kończył się ostrą linią.
     const blurred = new Uint8Array(this.data);
     for (let z = 1; z < this.depth - 1; z++)
       for (let x = 1; x < this.width - 1; x++) {
@@ -127,7 +121,7 @@ export class SkyMask {
   }
 }
 
-const rainVertex = /* glsl */ `
+const rainVertex =  `
   uniform float uTime;
   uniform vec3 uCam;
   uniform vec3 uVol;
@@ -179,7 +173,7 @@ const rainVertex = /* glsl */ `
     gl_Position = projectionMatrix * vec4(v, 1.0);
   }`;
 
-const rainFragment = /* glsl */ `
+const rainFragment =  `
   uniform vec3 uColor;
   uniform float uFlash;
   uniform float uFogDensity;
@@ -196,7 +190,7 @@ const rainFragment = /* glsl */ `
     gl_FragColor = vec4(uColor * (1.0 + uFlash * 5.0), a);
   }`;
 
-const mistVertex = /* glsl */ `
+const mistVertex =  `
   uniform float uTime;
   uniform vec3 uCam;
   uniform vec3 uVol;
@@ -224,7 +218,6 @@ const mistVertex = /* glsl */ `
     vec3 center = vec3(uCam.x, 0.0, uCam.z);
     p.xz = center.xz + mod(p.xz - center.xz + 0.5 * uVol.xz, uVol.xz) - 0.5 * uVol.xz;
     float size = 4.5 + aSeed.w * 5.5;
-    // Mgła tylko tam, gdzie cała chmura leży pod otwartym niebem — nie wchodzi do budynków.
     float open = 1.0;
     if (uMaskOn > 0.5) {
       float r = size * 0.45;
@@ -234,7 +227,6 @@ const mistVertex = /* glsl */ `
     float dist = distance(p.xz, uCam.xz);
     vAlpha = uOpacity * uOutdoors * open * smoothstep(1.5, 6.0, dist)
       * (1.0 - smoothstep(uVol.x * 0.28, uVol.x * 0.5, dist));
-    // Niewidoczne pasma nie trafiają do rasteryzacji: zero kosztu pikseli.
     if (vAlpha < 0.003) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec4 mv = viewMatrix * vec4(p, 1.0);
     mv.xy += position.xy * size;
@@ -242,7 +234,7 @@ const mistVertex = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }`;
 
-const mistFragment = /* glsl */ `
+const mistFragment =  `
   uniform vec3 uColor;
   uniform float uFlash;
   varying vec2 vUv;
@@ -256,7 +248,6 @@ const mistFragment = /* glsl */ `
     gl_FragColor = vec4(uColor * (1.0 + uFlash * 3.0), a);
   }`;
 
-/** Deszcz i niska mgła w całości animowane na GPU — zero pracy CPU na klatkę. */
 export class Weather {
   readonly group = new THREE.Group();
   private readonly rainMaterial: THREE.ShaderMaterial;
@@ -339,7 +330,6 @@ export class Weather {
     this.mist.frustumCulled = false;
     this.mist.renderOrder = 4;
 
-    // Kamera bywa różna (gracz, menu, monitoring) — pozycję bierzemy w momencie rysowania.
     const follow = (material: THREE.ShaderMaterial) =>
       (_r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera) => {
         material.uniforms.uCam.value.setFromMatrixPosition(camera.matrixWorld);
@@ -354,17 +344,14 @@ export class Weather {
     this.group.name = 'Weather';
   }
 
-  /** Niska jakość wyłącza mgłę przy ziemi (najdroższa pod względem pikseli). */
   setMistEnabled(value: boolean): void {
     this.mistEnabled = value;
   }
 
-  /** Jak bardzo punkt jest pod otwartym niebem (0..1). */
   openAt(x: number, z: number): number {
     return this.mask.sample(x, z);
   }
 
-  /** @param intensity 0..1 siła opadu; @param flash błysk pioruna 0..1 */
   update(
     dt: number,
     intensity: number,

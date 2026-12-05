@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { SchoolGame } from '../game/SchoolGame';
 import { inViewCone } from '../game/MonsterBrain';
 
-/** Strefy strachu oraz finał. Zdarzenia używają czasu gry, więc pauza je zatrzymuje. */
 export class SchoolScares {
   private ghostShown = false;
   private ghostOutageAt = -1;
@@ -146,7 +145,6 @@ export class SchoolScares {
       !this.monsterSpawned &&
       this.game.elapsed - this.ghostOutageAt > 1.2
     ) {
-      // Zjawa gaśnie razem ze światłem, a w jej miejscu zostaje prawdziwy potwór.
       this.monsterSpawned = true;
       this.game.monster.spawn(new THREE.Vector3(10.2, 3.33575, -40.4));
       this.game.monster.activatePatrol();

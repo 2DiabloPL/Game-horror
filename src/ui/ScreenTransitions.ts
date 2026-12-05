@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-/** Full-screen transitions also have camera-mounted equivalents in VR. */
 export class ScreenTransitions {
   private readonly shade = document.createElement('div');
   private readonly ending = document.createElement('section');

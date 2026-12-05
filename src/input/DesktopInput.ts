@@ -24,7 +24,6 @@ export class DesktopInput {
     private actions: DesktopActions,
   ) {
     this.controls = new PointerLockControls(camera, canvas);
-    // Use one YXZ look path for pointer lock, keyboard and walk sway.
     this.controls.disconnect();
     const clear = () => {
       this.keys.clear();

@@ -68,7 +68,6 @@ export class SchoolAudio {
     this.speaker = line.speaker;
     if (!this.buffers.has(file))
       this.buffers.set(file, new THREE.AudioLoader().loadAsync('/assets/' + file));
-    // Głos TK idzie przez krótkofalówkę: wąskie pasmo, szum i „kssh”.
     const key = line.speaker === 'TK' ? 'radio:' + file : file;
     if (!this.buffers.has(key))
       this.buffers.set(
@@ -103,8 +102,6 @@ export class SchoolAudio {
     refDistance = 2,
     playbackRate = 1,
   ): Promise<void> {
-    // Temporarily remove noisy ambience and impact effects reported by the player.
-    // Disable at the source, including async requests and scripted scares.
     if (
       [
         'engine',
@@ -151,7 +148,6 @@ export class SchoolAudio {
       }
       source.setVolume(volume);
       if ((name === 'engine' || name === 'cough') && source instanceof THREE.PositionalAudio) {
-        // Async decodes must not produce a loud first frame outside the room.
         source.setVolume(0);
         this.generatorSources.set(source, { name, volume });
       }

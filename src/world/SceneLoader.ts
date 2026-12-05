@@ -18,11 +18,9 @@ export interface LoadedScene {
   characters: { node: SceneNode; object: THREE.Object3D; clips: THREE.AnimationClip[] }[];
   lights: Map<string, THREE.Light>;
   equipment?: Map<string, THREE.Group>;
-  /** Model nocnego potwora; animacje `Walking` i `Running`. */
   monster: { model: THREE.Group; clips: THREE.AnimationClip[] };
 }
 
-/** Węzeł sceny, którego model podmieniamy na własny (nazwa → plik). */
 const characterOverrides: Record<string, string> = {
   Nauczyciel: 'characters/teacher.glb',
 };
@@ -33,7 +31,6 @@ async function readJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Ładowanie jest jednorazowe. Reszta gry otrzymuje zwykłe obiekty Three.js. */
 export async function loadScene(
   onProgress: (message: string) => void,
 ): Promise<LoadedScene> {
@@ -124,7 +121,6 @@ export async function loadScene(
       const model = characterModels.get(override ?? node.character)!;
       const character = clone(model.scene);
       object.add(character);
-      // Własny model ma jeden klip (np. Idle_4); gra szuka klipu roli, tu: Talk.
       const clips = override
         ? model.animations.slice(0, 1).map((clip) => {
             const copy = clip.clone();
@@ -272,8 +268,6 @@ function readMaterial(
     side: data.transparent ? THREE.DoubleSide : THREE.FrontSide,
     depthWrite: !data.transparent,
   };
-  // Chropowate, niemetaliczne powierzchnie (ściany, podłogi, meble) wyglądają tak samo
-  // w tańszym modelu Lamberta; PBR zostaje tam, gdzie liczy się połysk (szkło, metal).
   const rough = !data.transparent && data.roughness >= 0.5 && data.metalness <= 0.3;
   const material =
     atmosphere.cheapMaterials && rough

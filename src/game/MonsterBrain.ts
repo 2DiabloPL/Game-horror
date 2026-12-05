@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { SchoolPhase } from './SchoolRun';
 
-/** Reguły potwora bez grafiki: kiedy go widać i co wtedy robi. */
 export const MONSTER_RANGE = 25;
 export const MONSTER_VIEW_HALF_ANGLE = THREE.MathUtils.degToRad(35);
 export const MONSTER_TOUCH_DISTANCE = 1;
@@ -13,7 +12,6 @@ export type MonsterMode = 'hidden' | 'idle' | 'chase';
 
 const hiddenPhases: SchoolPhase[] = ['morning', 'blackout', 'complete'];
 
-/** Czy cel leży w stożku widzenia (granice włącznie). Brak liczby = nie widać. */
 export function inViewCone(
   eye: THREE.Vector3,
   forward: THREE.Vector3,

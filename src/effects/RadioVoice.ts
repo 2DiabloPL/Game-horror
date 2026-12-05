@@ -1,8 +1,3 @@
-/**
- * Brzmienie krótkofalówki: wąskie pasmo głosu, lekkie przesterowanie, szum
- * w tle oraz „kssh” na początku i końcu transmisji. Efekt jest wyrenderowany
- * raz (OfflineAudioContext) i buforowany, więc odtwarzanie niczym się nie różni.
- */
 export const RADIO_LEAD = 0.14;
 export const RADIO_TAIL = 0.24;
 
@@ -20,7 +15,6 @@ function softClip(amount: number): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-/** Zwraca nowy bufor mono z głosem „przez krótkofalówkę”. */
 export async function radioize(voice: AudioBuffer): Promise<AudioBuffer> {
   const { voiceEnd, frames } = radioTiming(voice.duration, voice.sampleRate);
   const context = new OfflineAudioContext(1, frames, voice.sampleRate);
@@ -51,19 +45,16 @@ export async function radioize(voice: AudioBuffer): Promise<AudioBuffer> {
     frequency: 1700,
     Q: 0.45,
   });
-  // Trzaski: głośność szumu skacze losowo kilkadziesiąt razy na sekundę.
   const crackle = new GainNode(context, { gain: 1 });
   const wobble = new Float32Array(Math.max(2, Math.ceil(voiceEnd * 40)));
   for (let i = 0; i < wobble.length; i++) wobble[i] = 0.55 + Math.random() * 0.9;
   crackle.gain.setValueCurveAtTime(wobble, 0, voiceEnd);
   const level = new GainNode(context, { gain: 0 });
   const g = level.gain;
-  // Początek transmisji: krótki wybuch szumu opadający do tła.
   g.setValueAtTime(0.0, 0);
   g.linearRampToValueAtTime(0.2, 0.012);
   g.setValueAtTime(0.2, RADIO_LEAD * 0.7);
   g.linearRampToValueAtTime(0.045, RADIO_LEAD + 0.03);
-  // Koniec transmisji: „kssh” po ostatnim słowie.
   g.setValueAtTime(0.045, voiceEnd);
   g.linearRampToValueAtTime(0.2, voiceEnd + 0.015);
   g.setTargetAtTime(0, voiceEnd + 0.05, 0.05);

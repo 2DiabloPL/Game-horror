@@ -20,7 +20,6 @@ async function start(): Promise<void> {
   renderer.setPixelRatio(basePixelRatio);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // Ten sam filmowy odcień w obu ścieżkach: z postprocessingiem (patrz Atmosphere) i bez.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = look.exposure;
   renderer.xr.enabled = true;
@@ -51,9 +50,7 @@ async function start(): Promise<void> {
   game.drive.reset();
   await waitForTextures();
   document.getElementById('loading')!.textContent = 'Szkoła gotowa.';
-  // Przy spadku FPS zmniejszamy koszt efektów bez rozmywania sceny.
   renderer.info.autoReset = false;
-  // Słabe karty zintegrowane zaczynają bez MSAA i mgły przy ziemi.
   const gpu = (() => {
     const gl = renderer.getContext();
     const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -142,7 +139,6 @@ async function start(): Promise<void> {
     renderer.setSize(innerWidth, innerHeight);
     atmosphere.resize(innerWidth, innerHeight);
   });
-  // Tylko odczyt: test nie może ustawić fazy gry ani zaliczyć zagadki za gracza.
   Object.defineProperty(window, 'campusDiagnostics', {
     get: () => ({
       frames,

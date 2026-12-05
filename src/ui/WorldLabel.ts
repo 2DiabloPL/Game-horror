@@ -1,6 +1,5 @@
 ﻿import * as THREE from 'three';
 
-/** Canvas służy tylko do etykiet w świecie. Zwykły HUD jest osobnym HTML-em. */
 export class WorldLabel {
   readonly mesh: THREE.Mesh;
   private canvas = document.createElement('canvas');

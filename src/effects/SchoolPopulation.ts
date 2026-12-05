@@ -46,7 +46,6 @@ export class SchoolPopulation {
     });
     this.body = all.find((person) => person.object === bodyObject)!;
     this.people = all.filter((person) => person !== this.body);
-    // Move classroom chairs away from their desks before assigning occupants.
     for (const chair of world.scene.objects.values()) {
       if (!chair.name.startsWith('School Assets / Student Chair.')) continue;
       const p = chair.getWorldPosition(new THREE.Vector3());
@@ -79,7 +78,6 @@ export class SchoolPopulation {
       person.object.position.copy(person.home);
       world.rebase(person.object);
     };
-    // Reserve the player's chair before assigning the other seated characters.
     const playerChairObject = world.scene.objects.get('school:School Assets / Student Chair.003');
     const playerChairPosition = playerChairObject && new THREE.Box3().setFromObject(playerChairObject).getCenter(new THREE.Vector3());
     const playerChair = playerChairPosition && chairs.find(chair => chair.distanceTo(playerChairPosition) < .01);

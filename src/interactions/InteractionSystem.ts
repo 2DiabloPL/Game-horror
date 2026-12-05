@@ -3,7 +3,6 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 import { isCable, socketKind } from './CableConnection';
 import type { SchoolItem } from './SchoolItem';
 
-/** Najbliższa przeszkoda zasłania przedmiot tak samo jak w oryginalnej grze. */
 export class InteractionSystem {
   private ray = new THREE.Raycaster();
   constructor(private world: SchoolWorld) {
@@ -16,7 +15,6 @@ export class InteractionSystem {
       source.getWorldPosition(new THREE.Vector3()),
       source.getWorldDirection(new THREE.Vector3()).negate(),
     );
-    // Obiekty kamery patrzą w -Z; zwykły Object3D zwraca kierunek +Z.
     if (source instanceof THREE.Camera) this.ray.ray.direction.negate();
     this.ray.far = 2.5;
     const hit = this.ray.intersectObjects(this.world.activeSolids(), false)[0];

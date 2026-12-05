@@ -1,7 +1,6 @@
 ﻿import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-/** Ruch kapsuły: poziomy ruch, małe stopnie i grawitacja są liczone osobno. */
 export class PlayerMovement {
   readonly position = new THREE.Vector3();
   private verticalSpeed = 0;
@@ -13,7 +12,6 @@ export class PlayerMovement {
   constructor(private world: SchoolWorld) {}
 
   move(direction: THREE.Vector3, dt: number, headOffset = new THREE.Vector3()): void {
-    // Bound each collision step so sprinting still follows short stair treads.
     const steps = Math.max(
       1,
       Math.ceil((direction.length() * dt) / 0.1),
@@ -118,8 +116,6 @@ export class PlayerMovement {
     if (delta.lengthSq() < 0.0000001) return true;
     const direction = delta.clone().normalize();
     this.ray.far = delta.length() + this.radius;
-    // The lowest ray must sit just above allowed steps, or a 30cm shelf
-    // plinth can pass below it and snap the feet into the shelving.
     for (const height of [this.jumping ? 0.02 : this.stepHeight + 0.02, 0.9, 1.5]) {
       const origin = this.position
         .clone()

@@ -1,8 +1,3 @@
-/**
- * Dynamiczna rozdzielczość: gdy średnia klatka przekracza budżet, schodzimy
- * o poziom niżej; gdy przez dłuższą chwilę trzymamy 60 FPS, ostrożnie próbujemy
- * wrócić wyżej. Nieudane próby wydłużają przerwę przed następną.
- */
 export class AdaptiveQuality {
   private frames = 0;
   private total = 0;
@@ -25,10 +20,7 @@ export class AdaptiveQuality {
     this.level = Math.max(0, Math.min(maxLevel, startLevel));
   }
 
-  /** Wywołuj co klatkę z czasem klatki w ms i `now` z performance.now(). */
   sample(frameMs: number, now: number): void {
-    // Zmiana karty albo pauza przeglądarki nie mówi nic o obciążeniu GPU, ale bardzo
-    // wolne klatki (kilka FPS) to właśnie to, co mamy naprawiać — liczymy je (do 500 ms).
     if (frameMs > 2000) return;
     this.frames++;
     this.total += Math.min(frameMs, 500);
@@ -47,7 +39,6 @@ export class AdaptiveQuality {
     if (average > this.slowMs) {
       this.goodWindows = 0;
       if (now < this.probeUntil) this.needGood = Math.min(60, this.needGood * 2);
-      // Im gorzej, tym większy skok w dół: nie czekamy kilku sekund na każdy poziom.
       this.change(this.level + (average > 90 ? 3 : average > 45 ? 2 : 1));
     } else if (average < this.fastMs) {
       if (++this.goodWindows >= this.needGood && this.level > 0) {
@@ -58,7 +49,6 @@ export class AdaptiveQuality {
     } else this.goodWindows = 0;
   }
 
-  /** Wraca do pełnej jakości (np. po resecie gry albo zmianie ustawień). */
   reset(): void {
     this.goodWindows = 0;
     this.settle = 1;

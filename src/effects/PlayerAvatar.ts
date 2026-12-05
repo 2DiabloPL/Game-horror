@@ -3,7 +3,6 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { PlayerRig } from '../player/PlayerRig';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-// Warstwy 1 i 2 są używane przez kamery oczu WebXR.
 export const surveillanceLayer = 3;
 
 export class PlayerAvatar {

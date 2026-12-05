@@ -43,7 +43,6 @@ test('VR floor sampling follows head offset rather than playspace origin', () =>
   assert.ok(Math.abs(movement.position.y - 0.2) < 0.01);
 });
 
-// To jest test przejścia między trybami kamery, bez udawania prawdziwej sesji WebXR.
 test('VR mode and VR restart keep spawn heading and avoid an extra eye-height offset', async () => {
   const { PlayerRig } = await import('./PlayerRig.ts');
   globalThis.innerWidth = 1280;

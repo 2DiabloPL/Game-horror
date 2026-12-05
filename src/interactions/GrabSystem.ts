@@ -3,7 +3,6 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 import { cableLength, isCable } from './CableConnection';
 import type { SchoolItem } from './SchoolItem';
 
-/** Chwyt kinematyczny. Po puszczeniu przedmiot wraca na miejsce, jak w Campus. */
 export class GrabSystem {
   readonly held: (SchoolItem | null)[] = [null, null, null];
   constructor(private world: SchoolWorld) {}
