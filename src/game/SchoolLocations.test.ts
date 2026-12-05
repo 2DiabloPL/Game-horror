@@ -79,6 +79,12 @@ test('the complete cable panel and its plugs are beside the wire marker', () => 
     if (!item.socket) assert.ok(item.position.distanceTo(item.anchor) < 2.6);
   }
   assert.ok(world.item('feed', 1, true).position.distanceTo(pos) < 1.8);
+  const plugs = Array.from({ length: 4 }, (_, index) => world.item('wire', index));
+  const sockets = Array.from({ length: 4 }, (_, index) => world.item('wire', index, true));
+  assert.deepEqual([...plugs].sort((a, b) => b.position.z - a.position.z).map((item) => item.index), [0, 1, 2, 3]);
+  assert.deepEqual([...sockets].sort((a, b) => b.position.z - a.position.z).map((item) => item.index), [1, 3, 0, 2]);
+  for (let index = 0; index < 4; index++)
+    assert.ok(Math.abs(plugs[index].position.z - sockets[index].position.z) >= 0.47);
 });
 test('Big Door Spin slides forward before the fixed hinge turns', () => {
   world.reset();

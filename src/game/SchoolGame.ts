@@ -335,6 +335,8 @@ export class SchoolGame {
         this.elapsed,
         input.lengthSq() > 0.01 && !this.player.seated && this.run.phase !== 'complete',
         this.phone.inView,
+        !this.vr.active && this.desktop.sprinting,
+        dt,
       );
     this.hud.update(
       this.run,
