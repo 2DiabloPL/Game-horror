@@ -9,7 +9,10 @@ test('generator comes from the source school and its old shell stays hidden', ()
     1,
   );
   const g = c.nodes.find((n: any) => n.name === 'School Assets / Generator Body');
-  assert.equal(g.parent, c.director.GeneratorBody);
-  assert.ok(g.scale.every((x: number) => x < 0.1));
+  assert.equal(g.parent, '1471507226');
+  const expectedPosition = [17.3474865, 1.8665898, -46.6456451];
+  const expectedScale = [0.2187, 0.18225, 0.2187];
+  assert.ok(g.position.every((x: number, i: number) => Math.abs(x - expectedPosition[i]) < 0.0001));
+  assert.ok(g.scale.every((x: number, i: number) => Math.abs(x - expectedScale[i]) < 0.0001));
   assert.ok(!c.nodes.some((n: any) => n.model));
 });

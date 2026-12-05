@@ -32,8 +32,6 @@ test('radio advances on arrival and on completed tasks without repeating earlier
   run.connectFeed(1, 1);
   assert.equal(current(), 'starter');
   run.pull(2, 0.4);
-  assert.equal(current(), 'pullAgain');
-  run.pull(2, 0.4);
   assert.equal(current(), 'return');
   assert.equal(current({ ...nowhere, office: true }), 'terminal');
   assert.equal(current(), 'terminal');

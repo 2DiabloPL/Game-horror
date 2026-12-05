@@ -40,9 +40,11 @@ export class InteractionSystem {
       if (target) return target;
     }
     if (!hit) return null;
+    const chair = this.world.scene.objects.get('school:School Assets / Student Chair.003');
+    if (chair && this.world.belongsTo(hit.object, chair)) return this.world.item('seat');
     return (
       this.world.items.find(
-        (item) => item.visible && this.world.belongsTo(hit.object, item.object),
+        (item) => item.kind !== 'serviceDoor' && item.visible && this.world.belongsTo(hit.object, item.object),
       ) ?? null
     );
   }
@@ -53,6 +55,7 @@ export class InteractionSystem {
     let nearest: SchoolItem | null = null;
     for (const item of this.world.items) {
       if (
+        item.kind === 'serviceDoor' ||
         !item.visible ||
         item.socket ||
         item.connected ||

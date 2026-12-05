@@ -5,7 +5,7 @@ export const isCable = (item: SchoolItem | null | undefined): item is CableItem 
 export const socketKind = (plug: SchoolItem) =>
   plug.kind === 'fuelHose' ? 'fuelInlet' : plug.kind;
 export const cableLength = (plug: SchoolItem) =>
-  plug.kind === 'fuelHose' ? 9 : plug.kind === 'feed' ? 5 : 2.6;
+  plug.kind === 'fuelHose' ? 9 : plug.kind === 'feed' ? 9 : 2.6;
 export const matchesSocket = (plug: SchoolItem, socket: SchoolItem) =>
   socket.socket &&
   socket.kind === socketKind(plug) &&

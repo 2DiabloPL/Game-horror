@@ -99,7 +99,7 @@ export class SchoolPhone {
     ctx.fillText('Poniedziałek', 36, 185);
     ctx.fillStyle = '#b7c3ba';
     ctx.font = '24px Segoe UI, sans-serif';
-    ctx.fillText('5 lekcji · sala 204', 36, 230);
+    ctx.fillText('5 lekcji · sala 9', 36, 230);
     for (let i = 0; i < 5; i++) {
       const y = 300 + i * 126;
       ctx.fillStyle = i === 0 ? '#c8db95' : '#dce2d2';
@@ -110,13 +110,13 @@ export class SchoolPhone {
       ctx.font = 'bold 30px Segoe UI, sans-serif';
       ctx.fillText('Matematyka', 114, y + 46);
       ctx.font = '24px Segoe UI, sans-serif';
-      ctx.fillText('Sala 204 · parter', 114, y + 82);
+      ctx.fillText('Sala 9 · parter', 114, y + 82);
     }
     ctx.fillStyle = '#101b19';
     ctx.fillRect(24, 950, 512, 82);
     ctx.fillStyle = '#e8ecde';
     ctx.font = 'bold 32px Segoe UI, sans-serif';
-    ctx.fillText('Otwórz kamery', 46, 1002);
+    ctx.fillText('Kamery dostępne w nocy', 46, 1002);
     ctx.fillStyle = '#101b19';
     ctx.fillRect(210, 1054, 140, 5);
     const texture = new THREE.CanvasTexture(canvas);
@@ -138,7 +138,7 @@ export class SchoolPhone {
   }
 
   advance(morning: boolean): void {
-    if (!this.monitoring.channels.length) return;
+    if (morning || !this.monitoring.channels.length) return;
     const next = (this.channel ?? -1) + 1;
     const end = next >= this.monitoring.channels.length;
     this.show(end ? (morning ? null : 0) : next);
@@ -188,6 +188,7 @@ export class SchoolPhone {
       this.item.object.visible = false;
       return;
     }
+    if (morning && this.viewingCameras) this.show(null);
     if (!morning && !this.viewingCameras && this.monitoring.channels.length) this.show(0);
     this.turn = THREE.MathUtils.clamp(
       this.turn + ((this.viewingCameras ? 1 : -1) * dt) / 0.23,

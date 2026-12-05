@@ -14,6 +14,8 @@ function readNormalizedText(path: string): string {
 function blenderExecutable(): string {
   if (process.env.BLENDER_EXECUTABLE) return process.env.BLENDER_EXECUTABLE;
   const windowsDefault = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
+  const steam = 'C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe';
+  if (process.platform === 'win32' && existsSync(steam)) return steam;
   const bundled = resolve('../.blender-5.2/blender-5.2.5-windows-x64/blender.exe');
   if (existsSync(bundled)) return bundled;
   return process.platform === 'win32' && existsSync(windowsDefault)

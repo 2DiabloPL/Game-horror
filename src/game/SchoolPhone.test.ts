@@ -41,7 +41,16 @@ test('drawing after world reset never restores the old floating phone label', ()
     phone.update(0.5, true, false);
     phone.advance(true);
     phone.update(0.5, true, false);
-    assert.equal(phone.screen.visible, false);
+    assert.equal(phone.screen.visible, true);
+    assert.equal(phone.liveChannel, null);
+    phone.update(0.5, false, false);
+    assert.equal(phone.liveChannel, 0);
+    item.holder = null;
+    phone.update(0.5, false, false);
+    assert.equal(object.visible, false);
+    item.holder = 2;
+    phone.update(0.5, false, false);
+    assert.equal(object.visible, true);
     assert.equal(phone.liveChannel, 0);
     phone.reset();
     phone.update(0.5, true, false);

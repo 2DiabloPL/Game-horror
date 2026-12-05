@@ -46,8 +46,11 @@ export class SchoolRadio {
     const authored = world.equipModel('radio', radio, 0.3);
     if (authored) body.visible = false;
     else radio.add(antenna, display, speaker);
-    radio.position.set(10.98, 4.25, -36.515);
-    radio.rotation.y = Math.PI;
+    radio.position.set(15.93, 4.34, -33.45);
+    radio.rotation.set(Math.PI / 2, 0, 0);
+    radio.updateMatrixWorld(true);
+    const radioBounds = new THREE.Box3().setFromObject(radio);
+    if (!radioBounds.isEmpty()) radio.position.y += 4.254 - radioBounds.min.y;
     radio.visible = false;
     this.item = world.addItem('radio', radio, body);
     world.excludeFlashlight(radio);
