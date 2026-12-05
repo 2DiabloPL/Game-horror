@@ -154,6 +154,19 @@ test('both entrance leaves swing to the same side', () => {
   world.reset();
 });
 
+test('entrance fence blocks movement beside the double doors', () => {
+  world.reset();
+  for (const z of [0, 5.5]) {
+    const movement = new PlayerMovement(world);
+    movement.place(new T.Vector3(29.8, 3.33575, z));
+    for (let frame = 0; frame < 100; frame++) {
+      world.beginFrame();
+      movement.move(new T.Vector3(2, 0, 0), 0.016);
+    }
+    assert.ok(movement.position.x < 30.8, `walked through fence at z=${z}`);
+  }
+});
+
 import { SchoolRun } from './SchoolRun';
 import { GeneratorPuzzle } from '../puzzles/GeneratorPuzzle';
 import { TerminalPuzzle } from '../puzzles/TerminalPuzzle';
