@@ -1,0 +1,16 @@
+
+> blackout-web@0.4.0 dev
+> vite --host 0.0.0.0
+
+error when starting dev server:
+Error: Found another Vite dev process for this project at http://localhost:5175/ (PID 25164).
+Pass --bypass-lock to bypass this check.
+    at scanCommandLocks (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/cli.js:741:9)
+    at async Object.publish (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/cli.js:808:4)
+    at async BasicMinimalPluginContext.configureServer (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/cli.js:852:3)
+    at async applyMiddlewares (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/chunks/node.js:26264:84)
+    at async _createServer (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/chunks/node.js:26176:3)
+    at async CAC.<anonymous> (file:///C:/Users/tonip/Documents/ChatGPT/hackathon/Game-horrorvr/node_modules/vite/dist/node/cli.js:962:18) {
+  plugin: 'vite:command-lock',
+  hook: 'configureServer'
+}

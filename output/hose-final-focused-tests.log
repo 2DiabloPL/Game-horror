@@ -1,0 +1,15 @@
+✔ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (11.8772ms)
+✔ fuel hose length is limited and only the generator fuel input accepts it (27.1132ms)
+✔ small plugs reject a wrong color and snap to their matching sockets (6.3663ms)
+✔ desktop aim tolerates a small socket miss and cannot select a socket through a wall (29.9481ms)
+✔ releasing a nearby cable docks it and restart restores the plugs (4.7637ms)
+✔ the supply lead is one continuous cable between both A and B ends (22.3373ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (4.1745ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2720.555

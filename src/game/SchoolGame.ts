@@ -12,7 +12,10 @@ import { PlayerActions } from '../interactions/PlayerActions';
 import { SchoolScares } from '../effects/SchoolScares';
 import { SchoolAudio } from '../effects/SchoolAudio';
 import { SchoolLights } from '../effects/SchoolLights';
+import { SceneCuller } from '../effects/SceneCuller';
 import { SchoolPopulation } from '../effects/SchoolPopulation';
+import { SchoolMonster } from '../effects/SchoolMonster';
+import { MONSTER_DARK_SECONDS } from './MonsterBrain';
 import { SchoolCutscene } from '../effects/SchoolCutscene';
 import { SchoolMonitoring } from '../effects/SchoolMonitoring';
 import { PlayerAvatar } from '../effects/PlayerAvatar';
@@ -35,7 +38,9 @@ export class SchoolGame {
   readonly monitoring: SchoolMonitoring;
   readonly radio: SchoolRadio;
   readonly lights: SchoolLights;
+  readonly culler: SceneCuller;
   readonly population: SchoolPopulation;
+  readonly monster: SchoolMonster;
   readonly cutscene: SchoolCutscene;
   readonly hud: Hud;
   readonly phone: SchoolPhone;
@@ -66,7 +71,9 @@ export class SchoolGame {
     world.item('monitor').object.visible = false;
     this.radio = new SchoolRadio(world, this.audio);
     this.lights = new SchoolLights(world, scene);
+    this.culler = new SceneCuller(world);
     this.population = new SchoolPopulation(world);
+    this.monster = new SchoolMonster(world, scene);
     this.cutscene = new SchoolCutscene(
       world,
       this.player,
@@ -308,6 +315,7 @@ export class SchoolGame {
     if (this.vr.active) view.layers.enable(4);
     if (this.vr.active) this.head.setFromMatrixPosition(view.matrixWorld);
     else this.player.camera.getWorldPosition(this.head);
+    if (running) this.updateMonster(dt, view);
     this.avatar.update(running ? dt : 0, this.head, view.matrixWorld);
     this.lights.update(
       this.run,
@@ -316,6 +324,7 @@ export class SchoolGame {
       this.elapsed,
       running ? dt : 0,
     );
+    this.applyViewRange();
     this.audio.update(this.run, !running);
     if (running)
       this.radio.update(
@@ -337,6 +346,30 @@ export class SchoolGame {
     );
   }
 
+  private updateMonster(dt: number, view: THREE.Camera): void {
+    const forward = new THREE.Vector3(0, 0, -1).transformDirection(view.matrixWorld);
+    const touched =
+      this.monster.update(dt, this.run, this.head, forward, this.player.root.position) ===
+      'touch';
+    if (!touched) return;
+    this.lights.forcedDarkUntil = this.elapsed + MONSTER_DARK_SECONDS;
+    void this.audio.play('flicker', this.head, 0.6);
+    void this.audio.play('heartbeat', this.head, 0.5);
+    this.monster.pushBack(this.head);
+  }
+
+  /** Mgła ogranicza widoczność, więc dalsze siatki i płaszczyzna odcięcia są zbędne. */
+  private applyViewRange(): void {
+    const range = this.lights.environment.visibility;
+    this.culler.update(this.head, range);
+    const camera = this.player.camera;
+    const far = THREE.MathUtils.clamp(range + 12, 45, 180);
+    if (Math.abs(camera.far - far) > 0.5) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   renderMonitoring(): void {
     if (this.running)
       this.monitoring.update(
@@ -346,7 +379,10 @@ export class SchoolGame {
         this.run.phase !== 'morning',
         this.phone.liveChannel,
         this.world.item('phone').object,
-        (position) => this.lights.lightView(this.run.powered, position),
+        (position) => {
+          this.lights.lightView(this.lights.lampsOn, position);
+          this.culler.update(position, this.lights.environment.visibility);
+        },
       );
   }
 
@@ -398,6 +434,7 @@ export class SchoolGame {
     this.cutscene.reset();
     this.lights.reset();
     this.population.reset();
+    this.monster.reset();
     this.desktop.pause();
     this.hud.setMenu(false, this.vr.active);
     if (this.vr.active) void this.audio.unlock().then(() => this.startClassroomAudio());

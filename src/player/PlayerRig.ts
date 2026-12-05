@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PlayerMovement } from './PlayerMovement';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import { atmosphere } from '../effects/AtmosphereConfig';
+import { walkSway } from './WalkSway';
 
 export class PlayerRig {
   readonly standingEyeHeight = 1.5;
@@ -12,6 +13,7 @@ export class PlayerRig {
   private startPosition: THREE.Vector3;
   private startRotation: THREE.Quaternion;
   private gait = 0;
+  private walkBlend = 0;
   private cameraDrift = new THREE.Vector3();
   private lastGroundY = 0;
   private landing = 0;
@@ -52,7 +54,6 @@ export class PlayerRig {
       const moving = Math.hypot(x, y) > 0.1;
       if (moving) this.gait += dt * (sprint ? 15 : 10);
       const base = this.standingEyeHeight;
-      const bob = moving ? Math.sin(this.gait) * (sprint ? atmosphere.bobSprint : atmosphere.bobWalk) : 0;
       if (this.root.position.y < this.lastGroundY - .003) this.falling = true;
       else if (this.falling && this.root.position.y >= this.lastGroundY - .003) {
         this.landing = atmosphere.landing;
@@ -62,7 +63,20 @@ export class PlayerRig {
       this.landing *= Math.exp(-dt * 13);
       this.cameraDrift.x = THREE.MathUtils.damp(this.cameraDrift.x, moving ? x * atmosphere.sway : 0, 7, dt);
       this.cameraDrift.z = THREE.MathUtils.damp(this.cameraDrift.z, moving ? -atmosphere.sway : 0, 7, dt);
-      this.camera.position.set(this.cameraDrift.x, base + bob + Math.sin(this.gait * .18) * atmosphere.breathing - this.landing, this.cameraDrift.z);
+      this.walkBlend = THREE.MathUtils.damp(this.walkBlend, moving ? 1 : 0, 8, dt);
+      const sway = walkSway(this.gait, this.walkBlend, sprint);
+      // Przesunięcie w bok liczone względem kierunku patrzenia, a przechył bezwzględnie
+      // (nadpisuje poprzedni), żeby nie narastał razem z obrotem myszą.
+      const angles = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
+      if (Math.abs(angles.z - sway.roll) > 1e-6) {
+        angles.z = sway.roll;
+        this.camera.quaternion.setFromEuler(angles);
+      }
+      this.camera.position.set(
+        this.cameraDrift.x + Math.cos(angles.y) * sway.side,
+        base + sway.bob + Math.sin(this.gait * .18) * atmosphere.breathing - this.landing,
+        this.cameraDrift.z - Math.sin(angles.y) * sway.side,
+      );
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 68 + (sprint && moving ? atmosphere.sprintFov : 0), 5, dt);
       this.camera.updateProjectionMatrix();
     }
@@ -160,6 +174,7 @@ export class PlayerRig {
     this.camera.updateProjectionMatrix();
     this.cameraDrift.set(0, 0, 0);
     this.gait = 0;
+    this.walkBlend = 0;
     this.falling = false;
     this.lastGroundY = this.root.position.y;
     if (xr) {

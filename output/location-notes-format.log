@@ -1,0 +1,6 @@
+src/game/SchoolLocations.test.ts 386ms
+src/world/SceneTypes.ts 91ms
+src/world/SchoolWorld.ts 185ms
+src/effects/SchoolRadio.ts 66ms
+tools/schoolModelPlugin.ts 60ms
+tools/plan-school-routes.ts 106ms

@@ -5,6 +5,8 @@ import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { WorldLabel } from '../ui/WorldLabel';
 import { createPropMeshes } from './PropModels';
 import { applyLayout, fetchLayout } from './LayoutOverrides';
+import { atmosphere } from '../effects/AtmosphereConfig';
+import { applyInteriorSurfaces } from './InteriorSurfaces';
 import type { CampusData, GeometryData, MaterialData, SceneNode } from './SceneTypes';
 
 export interface LoadedScene {
@@ -16,7 +18,14 @@ export interface LoadedScene {
   characters: { node: SceneNode; object: THREE.Object3D; clips: THREE.AnimationClip[] }[];
   lights: Map<string, THREE.Light>;
   equipment?: Map<string, THREE.Group>;
+  /** Model nocnego potwora; animacje `Walking` i `Running`. */
+  monster: { model: THREE.Group; clips: THREE.AnimationClip[] };
 }
+
+/** Węzeł sceny, którego model podmieniamy na własny (nazwa → plik). */
+const characterOverrides: Record<string, string> = {
+  Nauczyciel: 'characters/teacher.glb',
+};
 
 async function readJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -43,6 +52,7 @@ export async function loadScene(
   const materials = new Map<string, THREE.Material>();
   for (const [id, material] of Object.entries(data.materials))
     materials.set(id, readMaterial(material, textures));
+  applyInteriorSurfaces(data.materials, materials);
   const fallback = new THREE.MeshStandardMaterial({
     color: '#8b9490',
     roughness: 0.9,
@@ -64,10 +74,16 @@ export async function loadScene(
       }),
     ),
   );
-  onProgress('Wczytywanie postaci i sześciu klipów animacji…');
-  for (const path of ['characters/male.glb', 'characters/female.glb']) {
+  onProgress('Wczytywanie postaci, nauczyciela i potwora…');
+  for (const path of [
+    'characters/male.glb',
+    'characters/female.glb',
+    ...Object.values(characterOverrides),
+  ]) {
     characterModels.set(path, await gltfLoader.loadAsync('/assets/' + path));
   }
+  const monsterGltf = await gltfLoader.loadAsync('/assets/characters/monster.glb');
+  const monster = { model: monsterGltf.scene, clips: monsterGltf.animations };
 
   for (const node of data.nodes) {
     const object = new THREE.Group();
@@ -92,8 +108,8 @@ export async function loadScene(
         : primitiveGeometry(node.primitive!);
       if (geometry) {
         const mesh = new THREE.Mesh(geometry, material);
-        mesh.castShadow = /Door|Chair|Desk|Generator/i.test(node.name);
-        mesh.receiveShadow = /Floor|Ground|Walls|Door/i.test(node.name);
+        mesh.castShadow = /Door|Chair|Desk|Generator|Walls|Pillar|Shelf|Drawer|Stairs|Radiator|Roof|Floor/i.test(node.name);
+        mesh.receiveShadow = /Floor|Ground|Walls|Door|Pillar|Shelf|Drawer|Stairs|Desk|Chair|Radiator/i.test(node.name);
         object.add(mesh);
       }
     }
@@ -103,10 +119,19 @@ export async function loadScene(
       object.add(...createPropMeshes(node, sourceMeshes, geometries, material));
     }
     if (node.character) {
-      const model = characterModels.get(node.character)!;
+      const override = characterOverrides[node.name];
+      const model = characterModels.get(override ?? node.character)!;
       const character = clone(model.scene);
       object.add(character);
-      characters.push({ node, object, clips: model.animations });
+      // Własny model ma jeden klip (np. Idle_4); gra szuka klipu roli, tu: Talk.
+      const clips = override
+        ? model.animations.slice(0, 1).map((clip) => {
+            const copy = clip.clone();
+            copy.name = 'Talk';
+            return copy;
+          })
+        : model.animations;
+      characters.push({ node, object, clips });
     }
     if (node.text) {
       const color = new THREE.Color()
@@ -172,7 +197,7 @@ export async function loadScene(
   }
   root.updateMatrixWorld(true);
   onProgress('Szkoła gotowa.');
-  return { data, root, objects, colliders, labels, characters, lights, equipment };
+  return { data, root, objects, colliders, labels, characters, lights, equipment, monster };
 }
 
 export function readGeometry(
@@ -219,21 +244,30 @@ export function readGeometry(
 function readMaterial(
   data: MaterialData,
   loader: THREE.TextureLoader,
-): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({
+): THREE.MeshStandardMaterial | THREE.MeshLambertMaterial {
+  const parameters = {
     color: new THREE.Color().setRGB(data.color[0], data.color[1], data.color[2]),
     emissive: new THREE.Color().setRGB(
       data.emissive[0],
       data.emissive[1],
       data.emissive[2],
     ),
-    roughness: data.roughness,
-    metalness: data.metalness,
     transparent: data.transparent,
     opacity: data.color[3],
     side: data.transparent ? THREE.DoubleSide : THREE.FrontSide,
     depthWrite: !data.transparent,
-  });
+  };
+  // Chropowate, niemetaliczne powierzchnie (ściany, podłogi, meble) wyglądają tak samo
+  // w tańszym modelu Lamberta; PBR zostaje tam, gdzie liczy się połysk (szkło, metal).
+  const rough = !data.transparent && data.roughness >= 0.5 && data.metalness <= 0.3;
+  const material =
+    atmosphere.cheapMaterials && rough
+      ? new THREE.MeshLambertMaterial(parameters)
+      : new THREE.MeshStandardMaterial({
+          ...parameters,
+          roughness: data.roughness,
+          metalness: data.metalness,
+        });
   if (data.map) {
     material.map = loader.load('/assets/' + data.map);
     material.map.colorSpace = THREE.SRGBColorSpace;

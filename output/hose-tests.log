@@ -1,0 +1,88 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ location comments survive reopening, editing and deletion without changing coordinates (418.2186ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (7.9998ms)
+✔ generator is completely silent before starting and outside its room (7.959ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (9.5746ms)
+✔ generator comes from the source school and its old shell stays hidden (19.8775ms)
+✔ removed knocking and engine tracks never reach the audio loader (9.7315ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (4.9186ms)
+✔ new school retains every task reference and all interaction hitboxes (14.0502ms)
+✔ authored right staircase connects the upper floors in both directions (4608.3917ms)
+✔ authored basement staircase allows descending and returning (2903.3803ms)
+✔ task routes through the imported rooms remain traversable (29294.4413ms)
+✖ exported task objects complete fuel, cables, starter, terminal and escape (17.7294ms)
+✔ entrance steps lead into school and the opened exit reaches the ending zone (2339.3125ms)
+✔ sprinting at twenty frames per second climbs the authored entrance steps (208.5952ms)
+✔ source glazing preserves alpha and opaque window frames (20.2103ms)
+✔ window export preserves multiple material groups and UV coordinates (3.0236ms)
+✔ one source school is published with no legacy building meshes (111.8179ms)
+✔ all four approved location comments are recorded in the playable export (2.7205ms)
+✖ the generator is grounded at the marker and enlarged while retaining the approved location (24.6124ms)
+✔ the complete cable panel and its plugs are beside the wire marker (1.1338ms)
+✔ Big Door slides completely before turning and closes in the reverse order (19.3966ms)
+✔ the closed Big Door blocks the player and opens a traversable entrance (1767.7441ms)
+✔ the former eastern passage has a solid wall again (1.3302ms)
+✔ the western staircase connects the intended basement entrance to the ground floor (1992.9758ms)
+✔ drawing after world reset never restores the old floating phone label (33.8866ms)
+✔ facades use the source materials and packed textures (9.1859ms)
+✔ unlit source materials do not emit white light (5.7654ms)
+✔ story requires phone, seat, waking and flashlight in this order (5.6095ms)
+✔ fuel hose connects once during the generator task and is required before starting (6.6077ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (1.9509ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (1.1002ms)
+✔ both authored staircases keep their rendered mesh as their collider (6.9902ms)
+✔ player stays on floor and cannot walk through a wall (126.3669ms)
+✔ starter counts fast extension once and rearms after return (2.0335ms)
+✔ VR floor sampling follows head offset rather than playspace origin (7.8658ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (49.4801ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (32.2768ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (21.3933ms)
+✔ a low ceiling stops the rise and the player returns to the floor (5.3166ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (3.9219ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (2.8227ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 39
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47839.6841
+
+✖ failing tests:
+
+test at src\game\SchoolBuilding.test.ts:102:1
+✖ exported task objects complete fuel, cables, starter, terminal and escape (17.7294ms)
+  Error: Brak przedmiotu: fuelInlet/0/false
+      at SchoolWorld.item (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\world\SchoolWorld.ts:156:22)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolBuilding.test.ts:120:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7)
+
+test at src\game\SchoolLocations.test.ts:41:1
+✖ the generator is grounded at the marker and enlarged while retaining the approved location (24.6124ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Math.abs(center.z - generatorMark.z) < 0.01)
+  
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\SchoolLocations.test.ts:48:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:897:18)
+      at Test.postRun (node:internal/test_runner/test:1447:19)
+      at Test.run (node:internal/test_runner/test:1372:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,8 @@
+src/game/SchoolBuilding.test.ts 155ms
+src/game/PropModels.test.ts 9ms
+src/game/SchoolImport.test.ts 10ms
+src/game/SchoolGlass.test.ts 9ms
+src/game/SchoolPlaster.test.ts 8ms
+src/game/SchoolStairs.test.ts 6ms
+tools/plan-school-routes.ts 45ms
+tools/schoolModelPlugin.ts 56ms

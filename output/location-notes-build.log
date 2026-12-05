@@ -1,0 +1,14 @@
+
+> blackout-web@0.4.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 104 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   4.59 kB │ gzip:   1.64 kB
+dist/assets/index-BCuGngwr.css   15.85 kB │ gzip:   4.31 kB
+dist/assets/index-BObRkc5f.js   815.40 kB │ gzip: 213.81 kB
+
+✓ built in 2.03s

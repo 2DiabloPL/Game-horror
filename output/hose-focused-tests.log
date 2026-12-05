@@ -1,0 +1,25 @@
+✖ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (13.8298ms)
+✔ fuel hose length is limited and only the generator fuel input accepts it (30.4992ms)
+✔ small plugs reject a wrong color and snap to their matching sockets (8.9466ms)
+✔ desktop aim tolerates a small socket miss and cannot select a socket through a wall (38.7464ms)
+✔ releasing a nearby cable docks it and restart restores the plugs (10.4254ms)
+✔ the supply lead is one continuous cable between both A and B ends (12.9302ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4163.1761
+
+✖ failing tests:
+
+test at src\game\CableMechanics.test.ts:34:1
+✖ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (13.8298ms)
+  TypeError: Cannot read properties of undefined (reading 'item')
+      at PlayerActions.interact (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\interactions\PlayerActions.ts:78:60)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\CableMechanics.test.ts:62:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)
