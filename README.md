@@ -59,5 +59,3 @@ Otwórz **http://localhost:5175** i wybierz **Graj — PC**. W PowerShell, jeśl
 Połącz rurę od **Fuel Output** do **Fuel Input**. Dopasuj przewody **L1, N, PE i L2** do gniazd i podłącz oba końce kabla **A–B**. Następnie dwukrotnie uruchom agregat. Po zhakowaniu terminala w portierni użyj dźwigni przy wyjściu.
 
 </details>
-
-Źródła i licencje wykorzystanych zasobów: [`public/assets/ASSET_CREDITS.md`](public/assets/ASSET_CREDITS.md).
