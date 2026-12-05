@@ -137,14 +137,6 @@
   text-align: left;
 }
 
-#vr-entry > .menu-button {
-  width: 100%;
-}
-
-#vr-entry > .menu-button:enabled {
-  opacity: 1 !important;
-}
-
 .menu-status {
   margin-top: 0.9rem;
   color: #c4cfb9;

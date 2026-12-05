@@ -1,7 +1,6 @@
 ﻿import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import { devNotesPlugin } from './tools/devNotesPlugin.ts';
 import { schoolModelPlugin } from './tools/schoolModelPlugin.ts';
 import { networkAccessPlugin } from './tools/networkAccessPlugin.ts';
 export default defineConfig(({ mode }) => ({
@@ -9,7 +8,6 @@ export default defineConfig(({ mode }) => ({
     networkAccessPlugin(),
     schoolModelPlugin(),
     tailwindcss(),
-    devNotesPlugin(),
     ...(mode === 'https' ? [basicSsl()] : []),
   ],
   server: {

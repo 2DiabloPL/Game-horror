@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { DriveSequence } from '../effects/DriveSequence';
+
+test('arrival completes before gameplay and departure stays visible until fade', () => {
+  Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
+  const drive = new DriveSequence(new THREE.Scene());
+  drive.startIntro(new THREE.Vector3(41, 2.88, 1.2));
+  assert.equal(drive.active, true);
+  const car = (drive as any).car.object as THREE.Group;
+  assert.equal(car.position.x, 48.5);
+  assert.equal(car.position.z, -32);
+  assert.equal(drive.update(3), null);
+  assert.ok(car.position.z > -32 && car.position.z < 3.5);
+  assert.equal(drive.update(5), 'intro');
+  assert.equal(car.position.z, 3.5);
+  assert.equal(car.visible, true);
+  assert.equal(drive.active, false);
+  drive.startOutro(new THREE.Vector3(35, 4, 3.5));
+  assert.equal(car.position.x, 48.5);
+  assert.equal(car.position.z, 3.5);
+  assert.equal(drive.update(3), null);
+  assert.ok(car.position.z < 3.5 && car.position.z > -32);
+  assert.equal(drive.update(5), 'outro');
+  assert.equal(car.position.x, 48.5);
+  assert.equal(car.position.z, -32);
+  assert.equal(drive.active, true);
+  assert.equal(drive.update(.1), null);
+  drive.reset();
+  assert.equal(drive.active, false);
+});

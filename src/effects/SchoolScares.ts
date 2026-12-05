@@ -1,11 +1,19 @@
 import * as THREE from 'three';
 import type { SchoolGame } from '../game/SchoolGame';
+import { inViewCone } from '../game/MonsterBrain';
 
 /** Strefy strachu oraz finał. Zdarzenia używają czasu gry, więc pauza je zatrzymuje. */
 export class SchoolScares {
   private ghostShown = false;
   private ghostOutageAt = -1;
   private monsterSpawned = false;
+  private monsterHeard = false;
+  private monsterSeen = false;
+  private classroomArrivalPlayed = false;
+  private readonly sightRay = new THREE.Raycaster();
+  private poweredDoorsAnnounced = false;
+  private generatorRoomAnnounced = false;
+  private classroomMonsterPlaced = false;
   private stairsScaredAt = -1;
   private heartbeatAt = 0;
   private poking = [false, false];
@@ -18,6 +26,12 @@ export class SchoolScares {
     this.handprintHome = game.world.ref('Handprint').position.clone();
   }
   update(): void {
+    if (this.game.run.powered && !this.classroomMonsterPlaced) {
+      this.classroomMonsterPlaced = true;
+      this.monsterSpawned = true;
+      this.game.monster.spawn(new THREE.Vector3(10.2, 3.33575, -40.4));
+      this.game.monster.activatePatrol();
+    }
     const handprint = this.game.world.ref('Handprint');
     if (handprint.visible) {
       if (this.handprintAt < 0) this.handprintAt = this.game.elapsed;
@@ -31,8 +45,63 @@ export class SchoolScares {
       this.game.player.root.position.y + 0.5,
       head.z,
     );
-    if (this.game.world.zoneContains('ExitZone', feet) && this.game.run.discoverExit())
+    if (!this.classroomArrivalPlayed && this.game.run.phase === 'morning' &&
+        this.game.player.root.position.y > 2.5 && this.game.player.root.position.y < 4.5 &&
+        feet.x >= 9 && feet.x <= 17 && feet.z >= -39.5 && feet.z <= -32) {
+      this.classroomArrivalPlayed = true;
+      void this.game.audio.play('classroomArrival', head, 0.9, false, 5);
+    }
+    const atExit = this.game.world.zoneContains('ExitZone', feet);
+    if (atExit && this.game.run.discoverExit()) {
       this.game.radio.story('locked');
+      this.monsterSpawned = true;
+      this.game.monster.spawn(new THREE.Vector3(10.2, 3.33575, -40.4));
+      this.game.monster.activatePatrol();
+    }
+    if (this.game.run.phase === 'generator' && this.game.player.root.position.y < 1) {
+      if (!this.game.run.basementDoorInvestigated && !this.game.run.basementDoorUnlocked) {
+        const door = this.game.world.scene.objects.get('school:School Assets / Big Door Main');
+        if (door) {
+          const bounds = new THREE.Box3().setFromObject(door);
+          if (!bounds.isEmpty() && bounds.distanceToPoint(feet) < 1.25) {
+            this.game.run.basementDoorInvestigated = true;
+            this.game.radio.story('stairs');
+          }
+        }
+      }
+      if (!this.generatorRoomAnnounced && this.game.run.basementDoorUnlocked &&
+          this.game.world.zoneContains('GeneratorRoom', feet)) {
+        const pivot = this.game.world.scene.objects.get('school:Big Door turn');
+        const pivotX = pivot?.getWorldPosition(new THREE.Vector3()).x;
+        if (pivotX !== undefined && feet.x > pivotX + .9) {
+          this.generatorRoomAnnounced = true;
+          this.game.radio.story('generator');
+        }
+      }
+    }
+    if (atExit && this.game.run.powered && !this.game.run.doorOpen &&
+      this.game.run.phase !== 'complete' && !this.poweredDoorsAnnounced) {
+      this.poweredDoorsAnnounced = true;
+      this.game.radio.story('powered');
+    }
+    if (!this.monsterHeard && this.game.monster.visible &&
+      head.distanceTo(this.game.monster.object.position) < 30) {
+      this.monsterHeard = true;
+      this.game.radio.story('monsterHeard');
+    }
+    if (!this.monsterSeen && this.game.monster.visible) {
+      const target = this.game.monster.object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0));
+      const forward = this.game.player.camera.getWorldDirection(new THREE.Vector3());
+      if (inViewCone(head, forward, target)) {
+        const direction = target.clone().sub(head);
+        this.sightRay.set(head, direction.clone().normalize());
+        this.sightRay.far = direction.length();
+        if (this.sightRay.intersectObjects(this.game.world.activeSolids(), false).length === 0) {
+          this.monsterSeen = true;
+          this.game.radio.story('monsterSeen');
+        }
+      }
+    }
     if (
       this.game.run.phase !== 'morning' &&
       this.game.run.phase !== 'blackout' &&
@@ -73,12 +142,14 @@ export class SchoolScares {
       ghost.visible = false;
     if (
       this.ghostOutageAt >= 0 &&
+      this.game.run.phase !== 'night' &&
       !this.monsterSpawned &&
       this.game.elapsed - this.ghostOutageAt > 1.2
     ) {
       // Zjawa gaśnie razem ze światłem, a w jej miejscu zostaje prawdziwy potwór.
       this.monsterSpawned = true;
-      this.game.monster.spawn(ghost.getWorldPosition(new THREE.Vector3()));
+      this.game.monster.spawn(new THREE.Vector3(10.2, 3.33575, -40.4));
+      this.game.monster.activatePatrol();
     }
     while (this.ghostSteps.length && this.ghostSteps[0] <= this.game.elapsed) {
       this.ghostSteps.shift();
@@ -171,6 +242,12 @@ export class SchoolScares {
     this.ghostShown = false;
     this.ghostOutageAt = -1;
     this.monsterSpawned = false;
+    this.monsterHeard = false;
+    this.monsterSeen = false;
+    this.classroomArrivalPlayed = false;
+    this.poweredDoorsAnnounced = false;
+    this.generatorRoomAnnounced = false;
+    this.classroomMonsterPlaced = false;
     this.stairsScaredAt = -1;
     this.heartbeatAt = 0;
     this.poking = [false, false];

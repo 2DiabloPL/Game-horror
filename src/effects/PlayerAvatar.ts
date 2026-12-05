@@ -45,6 +45,7 @@ export class PlayerAvatar {
   }
 
   update(dt: number, head: THREE.Vector3, view: THREE.Matrix4): void {
+    this.model.visible = !this.player.seated;
     const feet = this.model.position;
     const speed = dt > 0 ? Math.hypot(head.x - feet.x, head.z - feet.z) / dt : 0;
     feet.set(head.x, this.player.root.position.y, head.z);

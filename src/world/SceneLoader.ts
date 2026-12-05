@@ -74,6 +74,7 @@ export async function loadScene(
       }),
     ),
   );
+  equipment.set('wd09', (await gltfLoader.loadAsync('/assets/wd09.glb')).scene);
   onProgress('Wczytywanie postaci, nauczyciela i potwora…');
   for (const path of [
     'characters/male.glb',
@@ -188,6 +189,20 @@ export async function loadScene(
       mesh.userData.colliderOwner = object;
       object.add(mesh);
       colliders.push(mesh);
+      // Desk surfaces are thin enough to fall between the player's collision rays.
+      // A solid bounding box keeps the whole desk from being walked through.
+      if (/^School Assets \/ (Student Desk|Teachers Desk|Ławka)(?:\.\d+)?$/i.test(node.name)) {
+        geometry.computeBoundingBox();
+        const bounds = geometry.boundingBox;
+        if (bounds && !bounds.isEmpty()) {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(...bounds.getSize(new THREE.Vector3()).toArray()), fallback);
+          box.position.copy(bounds.getCenter(new THREE.Vector3()));
+          box.visible = false;
+          box.userData.colliderOwner = object;
+          object.add(box);
+          colliders.push(box);
+        }
+      }
     }
   }
   for (const node of data.nodes) {

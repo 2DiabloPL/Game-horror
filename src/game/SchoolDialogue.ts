@@ -1,4 +1,4 @@
-import { radioMessages, type RadioCue } from './RadioGuidance';
+import type { RadioCue } from './RadioGuidance';
 
 export type Speaker = 'TK' | 'Gracz';
 export interface VoiceLine {
@@ -8,49 +8,55 @@ export interface VoiceLine {
 }
 
 const lines = {
-  greeting: ['TK', 'Halo, halo. Słyszysz mnie? Jesteś tam? Halo?'],
+  greeting: ['TK', 'Halo, halo, słyszysz mnie? Jesteś tam? Halo, halo.'],
   pickupPlayer: ['Gracz', 'Kto tam? Co tu się dzieje?'],
   pickupTK: ['TK', 'Uciekaj ze szkoły!'],
   emptyPlayer: ['Gracz', 'Co tu się stało? Dlaczego nikogo nie ma?'],
-  emptyTK: ['TK', 'W gazecie piszą, że podczas lekcji był wybuch chemiczny.'],
   lockedPlayer: ['Gracz', 'Drzwi są zamknięte. Co zrobić?'],
   lockedTK: [
     'TK',
-    'Wygląda na to, że nie ma prądu. Generator wysiadł. O dziwo kamery wciąż działają. Muszą mieć zapasową baterię.',
+    'Wygląda na to, że nie ma prądu. Generator wysiadł. O dziwo kamery nadal działają. Muszą mieć zapasową baterię.',
   ],
-  camerasPlayer: ['Gracz', 'Masz dostęp do kamer?'],
-  silence: ['TK', '…'],
   ghostPlayer: ['Gracz', 'Uważaj. Coś chyba jest w szkole.'],
   ghostTK: ['TK', 'Jak to coś?'],
   ghostReply: ['Gracz', 'Przypomina człowieka, ale jest coś z nim nie tak.'],
-  stairsPlayer: ['Gracz', 'To tędy mam zejść do piwnicy?'],
-  stairsTK: ['TK', 'Tak. Nikt tu nie schodził od lat. Uważaj pod nogi.'],
+  stairsPlayer: ['Gracz', 'Nie mogę otworzyć drzwi.'],
+  stairsTK: ['TK', 'Nikt ich nie otwierał od wielu lat, pewnie są zardzewiałe. W sali nr 12 znajduje się WD-09, powinno pomóc.'],
   generatorPlayer: ['Gracz', 'Co mam tu robić?'],
-  poweredPlayer: ['Gracz', 'Agregat działa, ale drzwi nadal są zamknięte.'],
-  whoPlayer: ['Gracz', 'Kim ty jesteś?'],
-  whoTK: ['TK', 'Kiedyś uczyłem w tej szkole. Ale to było dawno.'],
-  whyPlayer: ['Gracz', 'A reszta? Dlaczego nikogo nie ma?'],
-  whyTK: ['TK', 'Wszyscy uciekli, ale ty spałeś.'],
-  monsterPlayer: ['Gracz', 'Czym jest ten potwór?'],
-  monsterTK: ['TK', 'Wybuch chemiczny musiał to coś stworzyć.'],
-  monsterWarning: ['TK', 'Lepiej się do niego nie zbliżaj.'],
+  generatorTK: ['TK', 'Widzę, że kable są porozłączane, połącz je. Następnie musisz podłączyć generator ze zbiornikiem z paliwem. I na końcu wajchę przekręć i UCIEKAJ!!!'],
+  poweredPlayer: ['Gracz', 'Drzwi są nadal zamknięte.'],
+  monsterHeardPlayer: ['Gracz', 'Nie jestem sam.'],
+  monsterSeenTK: ['TK', 'Uciekaj, to jakiś potwór!'],
 } as const satisfies Record<string, readonly [Speaker, string]>;
 
 const scenes = {
   greeting: ['greeting'],
   pickup: ['pickupPlayer', 'pickupTK'],
-  hallway: ['emptyPlayer', 'emptyTK'],
-  locked: ['lockedPlayer', 'lockedTK', 'camerasPlayer', 'silence'],
+  hallway: ['emptyPlayer'],
+  locked: ['lockedPlayer', 'lockedTK'],
   ghost: ['ghostPlayer', 'ghostTK', 'ghostReply'],
   stairs: ['stairsPlayer', 'stairsTK'],
-  generator: ['generatorPlayer'],
+  generator: ['generatorPlayer', 'generatorTK'],
   powered: ['poweredPlayer'],
-  who: ['whoPlayer', 'whoTK'],
-  why: ['whyPlayer', 'whyTK'],
-  monster: ['monsterPlayer', 'monsterTK', 'monsterWarning'],
+  monsterHeard: ['monsterHeardPlayer'],
+  monsterSeen: ['monsterSeenTK'],
 } as const satisfies Record<string, readonly (keyof typeof lines)[]>;
 
 export type DialogueScene = keyof typeof scenes;
+
+const tkRecordings: Partial<Record<keyof typeof lines, number>> = {
+  greeting: 1,
+  pickupTK: 2,
+  lockedTK: 3,
+  ghostTK: 5,
+  stairsTK: 6,
+  generatorTK: 7,
+};
+
+const playerRecordings: Partial<Record<keyof typeof lines, number>> = {
+  pickupPlayer: 1, emptyPlayer: 2, lockedPlayer: 3, ghostPlayer: 4,
+  ghostReply: 5, stairsPlayer: 6, generatorPlayer: 7, poweredPlayer: 8,
+};
 
 export function dialogueLines(scene: DialogueScene): VoiceLine[] {
   return scenes[scene].map((id) => {
@@ -58,15 +64,28 @@ export function dialogueLines(scene: DialogueScene): VoiceLine[] {
     return {
       speaker,
       text,
-      file: id === 'silence' ? undefined : `audio/dialogue/${id}.wav`,
+      file: id === 'generatorTK' ? 'audio/tk/mateusz.mp3'
+        : id === 'monsterSeenTK' ? 'audio/tk/uciekaj-potwor.mp3'
+        : id === 'monsterHeardPlayer' ? 'audio/player/nie_jestem_sam.mp3'
+        : id in playerRecordings
+        ? `audio/player/vc${playerRecordings[id]}.mp3`
+        : id in tkRecordings
+        ? `audio/tk/vc${tkRecordings[id]}.mp3`
+        : undefined,
     };
   });
 }
 
-export function guidanceLine(cue: RadioCue): VoiceLine {
-  return {
+export function guidanceLine(cue: RadioCue): VoiceLine | null {
+  if (cue === 'stairs') return {
     speaker: 'TK',
-    text: radioMessages[cue],
-    file: `audio/radio/${cue}.wav`,
+    text: 'Kieruj się do piwnicy, tam znajduje się generator, wejście jest przy sali 12.',
+    file: 'audio/tk/vc4.mp3',
   };
+  if (cue === 'return') return {
+    speaker: 'TK',
+    text: 'Udaj się do portierni, tam otwórz drzwi.',
+    file: 'audio/tk/vc8.mp3',
+  };
+  return null;
 }

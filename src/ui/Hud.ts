@@ -46,7 +46,7 @@ export class Hud {
 
   ready(): void {
     document.getElementById('loading')!.classList.add('hidden');
-    for (const id of ['play', 'fallback', 'reset'])
+    for (const id of ['play', 'reset'])
       (document.getElementById(id) as HTMLButtonElement).disabled = false;
   }
 

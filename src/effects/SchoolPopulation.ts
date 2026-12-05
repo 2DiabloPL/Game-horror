@@ -57,7 +57,12 @@ export class SchoolPopulation {
     const chairs = [...world.scene.objects.values()]
       .filter(object => object.name.startsWith('School Assets / Student Chair.') ||
         object.name.startsWith('School Assets / Chair Body.'))
-      .map(object => object.getWorldPosition(new THREE.Vector3()));
+      .map(object => {
+        // Blender origins are offset from the visible seats; use the chair's
+        // geometry to place the occupant in the middle instead.
+        const bounds = new THREE.Box3().setFromObject(object);
+        return bounds.isEmpty() ? object.getWorldPosition(new THREE.Vector3()) : bounds.getCenter(new THREE.Vector3());
+      });
     const occupied = new Set<number>();
     const seat = (person: Person): void => {
       let chosen = -1;
@@ -76,7 +81,7 @@ export class SchoolPopulation {
     };
     // Reserve the player's chair before assigning the other seated characters.
     const playerChairObject = world.scene.objects.get('school:School Assets / Student Chair.003');
-    const playerChairPosition = playerChairObject?.getWorldPosition(new THREE.Vector3());
+    const playerChairPosition = playerChairObject && new THREE.Box3().setFromObject(playerChairObject).getCenter(new THREE.Vector3());
     const playerChair = playerChairPosition && chairs.find(chair => chair.distanceTo(playerChairPosition) < .01);
     if (playerChair) {
       occupied.add(chairs.indexOf(playerChair));
@@ -138,14 +143,14 @@ export class SchoolPopulation {
 
   setSeated(seated: boolean, xr: boolean): void {
     this.standing = false;
-    this.body.object.visible = seated && !xr;
+    this.body.object.visible = false;
     this.seatedTime = 0;
     this.animate(this.body, seated ? 'SitEnter' : 'Stand');
   }
 
   beginStand(): void {
     this.standing = true;
-    this.body.object.visible = true;
+    this.body.object.visible = false;
     this.animate(this.body, 'Stand');
   }
 

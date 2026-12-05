@@ -18,6 +18,7 @@ export const itemKinds = [
   'radio',
   'fuelHose',
   'fuelSource',
+  'wd09',
 ] as const;
 export type ItemKind = (typeof itemKinds)[number];
 
@@ -59,6 +60,7 @@ export class SchoolItem {
     if (this.kind === 'wire') return ['L1', 'N', 'PE', 'L2'][this.index];
     if (this.kind === 'feed') return this.index === 0 ? 'Wtyk A' : 'Wtyk B';
     const names: Partial<Record<ItemKind, string>> = {
+      wd09: 'WD-09',
       phone: 'Telefon',
       flashlight: 'Latarka',
       fuelCan: 'Kanister',
