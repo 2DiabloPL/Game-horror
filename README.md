@@ -50,7 +50,6 @@ Otwórz **http://localhost:5175** i wybierz **Graj — PC**. W PowerShell, jeśl
 | Latarka | `F` |
 | Powtórzenie komunikatu / pauza | `R` / `Esc` |
 
-W menu jest też tryb **PC bez blokady myszy**. Pozwala rozglądać się strzałkami lub przytrzymanym środkowym przyciskiem myszy. Przełącznik **Postprocessing** reguluje efekty obrazu i zapamiętuje ustawienie w przeglądarce.
 
 ## 🧩 Wskazówki do zagadek
 
