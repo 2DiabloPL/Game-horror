@@ -174,6 +174,7 @@ export class SchoolMonitoring {
     phone: THREE.Object3D,
     lightView: (position: THREE.Vector3) => void,
   ): void {
+    if (!night) return;
     this.monitor.getWorldPosition(this.position);
     const requested = new Set<number>();
     if (phoneChannel !== null) requested.add(phoneChannel);

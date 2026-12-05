@@ -168,7 +168,7 @@ export class GeneratorPuzzle {
     this.particles.update(dt);
     this.leverTurn = Math.max(0, this.leverTurn - dt * 1.6);
     this.world.ref('Starter').quaternion.copy(this.leverHome).multiply(
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), this.leverTurn * 0.85),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -this.leverTurn * 0.85),
     );
     const run = this.getRun();
     if (run.powered)
@@ -209,6 +209,7 @@ export class GeneratorPuzzle {
       marker.scale.setScalar(this.selected === socket ? 1.15 : 1);
     }
     for (const [item, cable] of this.cables) {
+      cable.mesh.visible = item.kind !== 'wire' || item.connected;
       const start = item.anchor,
         end = item.position;
       if (
@@ -228,7 +229,7 @@ export class GeneratorPuzzle {
       cable.mesh.geometry = new THREE.TubeGeometry(
         new THREE.QuadraticBezierCurve3(start, center, end),
         item.kind === 'fuelHose' ? 40 : 20,
-        item.kind === 'fuelHose' ? 0.036 : 0.014,
+        item.kind === 'fuelHose' ? 0.065 : 0.014,
         8,
         false,
       );

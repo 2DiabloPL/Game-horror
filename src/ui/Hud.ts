@@ -86,9 +86,9 @@ export class Hud {
         : run.phase === 'terminal'
           ? `Terminal ${run.hackStreak}/3`
           : run.phase === 'morning'
-            ? 'Sala 204 · parter'
+            ? 'Sala 9 · parter'
             : run.phase === 'night' && !radioTaken
-              ? 'Krótkofalówka leży obok latarki w sali 204.'
+              ? 'Krótkofalówka leży na biurku nauczyciela w sali 9.'
               : '';
     this.hint.textContent = prompt;
     this.hint.classList.toggle('hidden', !prompt);

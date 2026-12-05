@@ -34,14 +34,14 @@ export class SchoolRun {
     switch (this.phase) {
       case 'morning':
         return this.phoneRead
-          ? 'Znajdź salę 204 na parterze. Usiądź przy oznaczonej ławce.'
+          ? 'Znajdź salę 9 na parterze. Usiądź przy oznaczonej ławce.'
           : 'Sprawdź plan lekcji w telefonie.';
       case 'blackout':
         return 'Kreda. Zegar. Piąta lekcja…';
       case 'night':
         return this.flashlightTaken
           ? 'Sprawdź główne wyjście na parterze.'
-          : 'Weź latarkę z ławki obok.';
+          : 'Weź latarkę z biurka nauczyciela.';
       case 'generator':
         if (!this.fuelHoseConnected)
           return 'Przeciągnij rurę od Fuel Output na zbiorniku do Fuel Input na agregacie.';
@@ -49,9 +49,7 @@ export class SchoolRun {
           return 'Połącz przewody L1, N, PE i L2 z pasującymi zaciskami.';
         if (this.feedCount < 2)
           return 'Podepnij kabel siłowy: A do agregatu, B do rozdzielni.';
-        return this.readyPulls === 0
-          ? 'Uruchom agregat: obróć dźwignię Generator Lever dwa razy.'
-          : 'Obróć dźwignię agregatu jeszcze raz.';
+        return 'Uruchom agregat: poci\u0105gnij d\u017awigni\u0119 Generator Lever.';
       case 'terminal':
         return 'Zhakuj terminal na biurku w portierni.';
       case 'escape':
@@ -121,7 +119,6 @@ export class SchoolRun {
     if (speed < 1.8 || distance < 0.35) return 'ignored';
     if (!this.ready) return 'not-ready';
     this.readyPulls++;
-    if (this.readyPulls === 1) return 'cough';
     this.phase = 'terminal';
     return 'started';
   }

@@ -1,18 +1,18 @@
 import type { SchoolRun } from './SchoolRun';
 
 export const radioMessages = {
-  flashlight: 'Weź latarkę z ławki obok.',
+  flashlight: 'Weź latarkę z biurka nauczyciela.',
   exit: 'Wyjdź z sali i idź korytarzem do głównego wejścia. Sprawdź drzwi.',
   stairs:
-    'Kieruj się do piwnicy. Tam znajduje się generator. Zejście jest obok sali 204.',
+    'Kieruj się do piwnicy. Tam znajduje się generator. Zejście jest obok sali 12.',
   descend: 'To tutaj. Zejdź po schodach do piwnicy.',
   basement:
-    'Idź korytarzem w stronę sali 204. Na końcu skręć w lewo i wejdź do pomieszczenia technicznego.',
+    'Idź korytarzem w stronę sali 9. Na końcu skręć w lewo i wejdź do pomieszczenia technicznego.',
   fuel: 'Chwyć rurę przy Fuel Output na zbiorniku i podłącz ją do Fuel Input na agregacie.',
   wires:
     'Widzę, że przewody są rozłączone. Podłącz L1, N, PE i L2 do oznaczonych zacisków.',
   feed: 'Podłącz kabel siłowy. Wtyk A do agregatu, wtyk B do rozdzielni.',
-  starter: 'Wszystko podłączone. Obróć dźwignię Generator Lever dwa razy i uciekaj!',
+  starter: 'Wszystko podłączone. Obróć dźwignię Generator Lever raz i uciekaj!',
   pullAgain: 'Obróć dźwignię jeszcze raz.',
   return: 'Udaj się do portierni przy głównym wejściu. Tam odblokujesz drzwi.',
   terminal:
@@ -25,7 +25,7 @@ export const radioMessages = {
 export type RadioCue = keyof typeof radioMessages;
 
 export const routeObjectives: Partial<Record<RadioCue, string>> = {
-  stairs: 'Znajdź zejście do piwnicy obok sali 204.',
+  stairs: 'Znajdź zejście do piwnicy obok sali 12.',
   descend: 'Zejdź schodami do piwnicy.',
   basement: 'Znajdź agregat w pomieszczeniu technicznym.',
   return: 'Wróć na parter do portierni przy głównym wejściu.',

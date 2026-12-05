@@ -35,30 +35,32 @@ export class SchoolWorld {
   >();
 
   constructor(readonly scene: LoadedScene) {
-    const lever = this.ref('Starter');
-    const body = scene.objects.get(scene.data.nodes.find(node =>
-      node.name === 'School Assets / Generator Body')?.id ?? '') ?? this.ref('GeneratorBody');
-    const housing = body.children.find(child => child instanceof THREE.Mesh && !child.userData.colliderOwner) ?? body;
-    const bodyBounds = new THREE.Box3().setFromObject(housing);
-    scene.root.attach(lever);
-    lever.scale.multiplyScalar(7);
-    lever.updateWorldMatrix(true, true);
-    const leverCenter = new THREE.Box3().setFromObject(lever).getCenter(new THREE.Vector3());
-    lever.position.add(new THREE.Vector3(
-      bodyBounds.getCenter(new THREE.Vector3()).x + 0.25,
-      bodyBounds.max.y + 0.06,
-      bodyBounds.max.z + 0.08,
-    ).sub(leverCenter));
-    lever.updateWorldMatrix(true, true);
+    const flashlightNode = this.ref('Flashlight');
+    scene.root.attach(flashlightNode);
+    flashlightNode.position.set(15.55, 4.34, -33.45);
+    flashlightNode.rotation.set(Math.PI / 2, 0, 0);
     this.items = scene.data.items.map((data) => new SchoolItem(this.get(data.id), data));
     this.solids = scene.colliders;
+    // Keep both rows of wire connectors on the face of the fuse box.
+    for (let index = 0; index < 4; index++) {
+      const plug = this.item('wire', index);
+      const socket = this.item('wire', index, true);
+      plug.object.position.z = socket.object.position.z;
+      plug.homePosition.copy(plug.object.getWorldPosition(new THREE.Vector3()));
+      plug.anchor.z = socket.object.position.z;
+      const label = scene.objects.get('school:Przew\u00f3d ' + ['L1', 'N', 'PE', 'L2'][index]);
+      if (label) label.position.z = socket.object.position.z;
+    }
+    const terminal = this.item('terminal').object;
+    terminal.position.set(32.05, 4.73, 12.76);
+    terminal.rotation.set(0, 0, 0);
     for (const node of scene.data.nodes) {
       if (node.slidingDoor)
         this.slidingDoors.push({
           carrier: this.get(node.id),
           pivot: this.get(node.slidingDoor.pivot),
           slideObject: this.get(node.slidingDoor.slideObject ?? node.id),
-          settings: node.slidingDoor,
+          settings: { ...node.slidingDoor, angle: -Math.abs(node.slidingDoor.angle) },
           time: 0,
         });
       if (node.classroomDoor || node.swingAngle !== undefined)
@@ -94,6 +96,14 @@ export class SchoolWorld {
           if (mesh instanceof THREE.Mesh && !mesh.userData.colliderOwner)
             mesh.visible = false;
     }
+    const equipment = flashlight.children[flashlight.children.length - 1];
+    if (equipment) {
+      flashlight.updateWorldMatrix(true, true);
+      const bounds = new THREE.Box3().setFromObject(equipment);
+      if (!bounds.isEmpty()) flashlight.position.y += 4.254 - bounds.min.y;
+    }
+    this.item('flashlight').homePosition.copy(flashlight.getWorldPosition(new THREE.Vector3()));
+    this.rebase(flashlight);
     flashlight.visible = false;
     this.excludeFlashlight(flashlight);
   }
@@ -101,7 +111,23 @@ export class SchoolWorld {
   /** Render the device normally, but keep it outside the flashlight's light layer. */
   excludeFlashlight(object: THREE.Object3D): void {
     object.traverse(part => {
-      if (part instanceof THREE.Mesh && !part.userData.colliderOwner) part.layers.set(4);
+      if (!(part instanceof THREE.Mesh) || part.userData.colliderOwner) return;
+      const clone = (material: THREE.Material): THREE.Material => {
+        const copy = material.clone();
+        copy.onBeforeCompile = shader => {
+          const lights = THREE.ShaderChunk.lights_fragment_begin;
+          const start = lights.indexOf('#if ( NUM_SPOT_LIGHTS > 0 )');
+          const end = lights.indexOf('#if ( NUM_SUN_LIGHTS > 0 )', start);
+          const filtered = lights.slice(0, start) + lights.slice(start, end).replace(
+            'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+            'getSpotLightInfo( spotLight, geometryPosition, directLight ); if ( spotLight.distance > 14.99 && spotLight.distance < 15.01 ) directLight.color = vec3( 0.0 );',
+          ) + lights.slice(end);
+          shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', filtered);
+        };
+        copy.customProgramCacheKey = () => 'no-player-flashlight';
+        return copy;
+      };
+      part.material = Array.isArray(part.material) ? part.material.map(clone) : clone(part.material);
     });
   }
 
@@ -136,7 +162,7 @@ export class SchoolWorld {
       hinge.getWorldPosition(pivot);
       const near =
         Math.abs(pivot.y - position.y) < 2 &&
-        (pivot.x - position.x) ** 2 + (pivot.z - position.z) ** 2 < 2.4 ** 2;
+        (pivot.x - position.x) ** 2 + (pivot.z - position.z) ** 2 < (hinge.name === 'Wooden Door.003 hinge' ? 1.15 : 2.4) ** 2;
       this.doorTarget.copy(this.initial.get(hinge)!.rotation);
       if (exit ? exitOpen : near)
         this.doorTarget.multiply(this.doorTurn.setFromAxisAngle(this.doorAxis, angle));
@@ -249,6 +275,7 @@ export class SchoolWorld {
     const result = this.solids.filter((mesh) => {
       const owner = mesh.userData.colliderOwner as THREE.Object3D;
       if (ignore && this.belongsTo(owner, ignore)) return false;
+      if (this.belongsTo(owner, this.item('seat').object)) return false;
       if (
         this.items.some(
           (item) =>

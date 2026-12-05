@@ -46,6 +46,14 @@ export class SchoolPopulation {
     });
     this.body = all.find((person) => person.object === bodyObject)!;
     this.people = all.filter((person) => person !== this.body);
+    // Move classroom chairs away from their desks before assigning occupants.
+    for (const chair of world.scene.objects.values()) {
+      if (!chair.name.startsWith('School Assets / Student Chair.')) continue;
+      const p = chair.getWorldPosition(new THREE.Vector3());
+      if (p.x < 10 || p.x > 16 || p.z < -39 || p.z > -32 || p.y < 3 || p.y > 5) continue;
+      chair.position.x += 0.3;
+      world.rebase(chair);
+    }
     const chairs = [...world.scene.objects.values()]
       .filter(object => object.name.startsWith('School Assets / Student Chair.') ||
         object.name.startsWith('School Assets / Chair Body.'))
@@ -67,23 +75,43 @@ export class SchoolPopulation {
       world.rebase(person.object);
     };
     // Reserve the player's chair before assigning the other seated characters.
-    const playerChair = chairs.find(chair => Math.abs(chair.x - 11.991) < .02 &&
-      Math.abs(chair.z + 36.329) < .02);
+    const playerChairObject = world.scene.objects.get('school:School Assets / Student Chair.003');
+    const playerChairPosition = playerChairObject?.getWorldPosition(new THREE.Vector3());
+    const playerChair = playerChairPosition && chairs.find(chair => chair.distanceTo(playerChairPosition) < .01);
     if (playerChair) {
       occupied.add(chairs.indexOf(playerChair));
       for (const field of ['SeatAnchor', 'SeatedBody']) {
         const object = world.ref(field);
         object.position.x = playerChair.x;
         object.position.z = playerChair.z;
+        object.rotation.y = Math.PI / 2;
         world.rebase(object);
       }
       this.body.home.copy(world.ref('SeatedBody').position);
       const marker = world.item('seat').object;
       world.scene.root.attach(marker);
       marker.position.set(playerChair.x, playerChair.y + .18, playerChair.z);
+      marker.traverse(part => {
+        if (part instanceof THREE.Mesh && !part.userData.colliderOwner) part.visible = false;
+      });
       world.rebase(marker);
     }
     for (const person of this.people) if (!person.patrol && person.role === 'Seated') seat(person);
+    const teacher = this.people.find(person => person.role === 'Teacher');
+    if (teacher) {
+      teacher.home.set(9.6, teacher.home.y, -34.4);
+      teacher.object.rotation.y = -Math.PI / 2;
+      teacher.object.position.copy(teacher.home);
+      world.rebase(teacher.object);
+    }
+    for (const person of this.people) {
+      if (person.role === 'Seated' && person.object.name.startsWith('Ucze')) {
+        person.object.rotation.y = Math.PI / 2;
+        world.rebase(person.object);
+      }
+    }
+    const lessonText = [...world.scene.objects.values()].find(object => object.name.startsWith('LEKCJA PIATA'));
+    if (lessonText) { lessonText.visible = false; world.rebase(lessonText); }
     this.body.object.traverse((object) => {
       if (object.name.toLowerCase() === 'head') object.scale.setScalar(0.0001);
     });
