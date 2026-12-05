@@ -1,10 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * Proceduralne niebo: dzień pod ciężkimi chmurami albo burzowa noc z księżycem
- * ukrytym za chmurami i błyskami. Jedna kopuła, cały koszt w pikselach nieba
- * (kopuła rysowana na końcu, więc ściany zasłaniają ją przez test głębi).
- */
 export class StormSky {
   readonly mesh: THREE.Mesh;
   private readonly uniforms = {
@@ -20,14 +15,14 @@ export class StormSky {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      vertexShader: /* glsl */ `
+      vertexShader:  `
         varying vec3 vDir;
         void main() {
           vec4 world = modelMatrix * vec4(position, 1.0);
           vDir = world.xyz - cameraPosition;
           gl_Position = (projectionMatrix * viewMatrix * world).xyww;
         }`,
-      fragmentShader: /* glsl */ `
+      fragmentShader:  `
         uniform float uTime;
         uniform float uNight;
         uniform float uFlash;
@@ -67,7 +62,6 @@ export class StormSky {
           float cover = smoothstep(0.28, 0.72, c);
           float horizonFade = smoothstep(-0.02, 0.3, d.y);
 
-          // Noc: zimny horyzont, prawie czarne zenit, chmury podświetlone księżycem.
           vec3 skyN = mix(uHorizon * 1.5, vec3(0.003, 0.006, 0.012), pow(up, 0.4));
           vec3 cloudN = mix(vec3(0.014, 0.02, 0.028), vec3(0.085, 0.11, 0.135), c);
           vec3 moonDir = normalize(vec3(0.38, 0.34, -0.86));
@@ -77,7 +71,6 @@ export class StormSky {
           night += vec3(0.6, 0.72, 0.85) * moon * (1.0 - cover * 0.82);
           night += uFlash * mix(vec3(0.16, 0.22, 0.38), vec3(0.8, 0.88, 1.0), cover) * (0.25 + cover * 0.9);
 
-          // Dzień: ciężkie, brudne zachmurzenie.
           vec3 skyD = mix(vec3(0.5, 0.56, 0.58), vec3(0.24, 0.29, 0.33), pow(up, 0.5));
           vec3 cloudD = mix(vec3(0.3, 0.33, 0.36), vec3(0.62, 0.65, 0.66), c);
           vec3 day = mix(skyD, cloudD, clamp(cover * 0.95 + 0.1, 0.0, 1.0) * horizonFade);
@@ -93,7 +86,6 @@ export class StormSky {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1000;
     this.mesh.name = 'StormSky';
-    // Kopuła zawsze otacza aktualną kamerę (główną, menu, monitoring).
     this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
       this.mesh.position.setFromMatrixPosition(camera.matrixWorld);
       this.mesh.updateMatrixWorld();

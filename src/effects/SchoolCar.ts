@@ -6,10 +6,6 @@ export interface CarPose {
   done: boolean;
 }
 
-/**
- * Samochód z intro i finału. Jazda jest w pełni skryptowa: kamera siedzi
- * w środku, a auto okrąża budynek i zatrzymuje się przed wejściem.
- */
 export class SchoolCar {
   readonly object = new THREE.Group();
   private wheels: THREE.Object3D[] = [];
@@ -94,7 +90,6 @@ export class SchoolCar {
       this.object.add(lamp);
     }
 
-    // Prosta kabina: deska rozdzielcza i kierownica, widoczne z miejsca kierowcy.
     const dash = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.3), dark);
     dash.position.set(0, 1.02, -0.72);
     const wheelRim = new THREE.Mesh(
@@ -165,7 +160,6 @@ export class SchoolCar {
     return Math.atan2(-Math.cos(a) * this.radiusX, Math.sin(a) * this.radiusZ);
   }
 
-  /** Natychmiastowe zakończenie intro (pominięcie jazdy). */
   finishIntro(): void {
     this.intro = false;
     this.elapsed = this.loopSeconds + this.parkSeconds;
@@ -178,7 +172,6 @@ export class SchoolCar {
     this.object.visible = true;
   }
 
-  /** Samochód czeka przed szkołą, kamera patrzy na jego tył. */
   showForEnding(): { camera: THREE.Vector3; target: THREE.Vector3 } {
     this.object.visible = true;
     this.object.position.set(40, 1.32, 5.5);

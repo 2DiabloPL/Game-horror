@@ -17,15 +17,9 @@ const PATROL_POINTS = [
   new THREE.Vector3(10.2, GROUND_FLOOR, -40.4),
   new THREE.Vector3(-18, GROUND_FLOOR, -40.4),
 ];
-/** Wysokości ciała (nad stopami potwora), które liczą się jako „widzę go”. */
 
-/** Skręty próbowane, gdy ściana blokuje prostą drogę do gracza. */
 const DETOURS = [0, 0.6, -0.6, 1.2, -1.2];
 
-/**
- * Nocny potwór. Biegnie do gracza tylko wtedy, gdy ten go widzi (stożek widzenia
- * i brak ściany pomiędzy). Poza kadrem zastyga w miejscu.
- */
 export class SchoolMonster {
   readonly object = new THREE.Group();
   private readonly mixer: THREE.AnimationMixer;
@@ -94,7 +88,6 @@ export class SchoolMonster {
     this.object.visible = false;
   }
 
-  /** Zwraca 'touch', gdy potwór właśnie dopadł gracza. */
   update(
     dt: number,
     run: SchoolRun,
@@ -154,7 +147,6 @@ export class SchoolMonster {
     return null;
   }
 
-  /** Odsuwa potwora od gracza po dotknięciu, żeby pościg był grywalny. */
   pushBack(from: THREE.Vector3, distance = MONSTER_PUSH_BACK): void {
     const away = this.object.position.clone().sub(from);
     away.y = 0;
@@ -190,7 +182,6 @@ export class SchoolMonster {
     return this.raycaster.intersectObjects(this.world.activeSolids(), false).length === 0;
   }
 
-  /** Jak daleko wzdłuż kierunku potwór może się przesunąć, zanim trafi w ścianę. */
   private freeDistance(direction: THREE.Vector3, wanted: number): number {
     const origin = this.object.position.clone();
     origin.y += 0.9;

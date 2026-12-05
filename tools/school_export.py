@@ -1,4 +1,3 @@
-"""Export the supplied Blender scene and independent game logic without legacy assets."""
 import bpy, bmesh, json, math, hashlib, array, re
 from pathlib import Path
 from mathutils import Matrix, Vector, Quaternion
@@ -23,7 +22,6 @@ for n in data['nodes']:
  if n['name'] in {'Student chair back','Student seat','Student desktop','Desk leg','Math chalkboard','Office desk','Office archive binder','Old basement pipe','Basement stored box'}:
   n['active']=False;n.pop('colliders',None)
  if n['name']=='Fuel can model':n['render']=True
-# Reflect gameplay groups into the authored right wing, preserving item relationships.
 for key in ['1738884650','1208627503']:
  n=lookup[key];n['parent']='1471507226';pose(n,reflection@world(n))
 for key in ['SeatAnchor','StandAnchor','SeatedBody','ClassExitZone','StairZone','Ghost','GeneratorRoom']:
@@ -39,19 +37,16 @@ for n in data['nodes']:
 for item in data['items']:
  if item['Kind'] not in [0]:
   for field in ['HomePosition','Anchor']:item[field]['z']*=-1
-# The source generator is large. Keep its exact appearance at a practical size in the task room.
 ref('Player')['position']=[41,1.38,1.2]
 ref('StairHinge')['position']=[20.7,4.57,-38.8]
 ref('StairZone')['position']=[25,4,-36]
 ref('StairHinge')['active']=True
-# Procedural scare effects retain their behavior without importing another model.
 for key,color in [('game:shadow',[.015,.02,.025,.92]),('game:handprint',[.32,.015,.01,.75])]:
  data['materials'][key]=dict(name=key,color=color,emissive=[0,0,0],roughness=1,metalness=0,map=None,normalMap=None,repeat=[1,1],transparent=True)
 shadow=new('Apparition silhouette',[0,.95,0],parent=ref('Ghost')['id'],primitive='capsule',materials=['game:shadow']);shadow['scale']=[.4,.62,.3]
 palm=new('Handprint palm',parent=ref('Handprint')['id'],primitive='sphere',materials=['game:handprint']);palm['scale']=[.16,.19,.012]
 for i in range(5):
  finger=new('Handprint finger '+str(i),[(i-2)*.034,.1+(0.02 if i in (1,2,3) else 0),0],parent=ref('Handprint')['id'],primitive='sphere',materials=['game:handprint']);finger['scale']=[.025,.16,.012]
-# Export only bytes packed in this file. No texture lookup or downloading.
 published={}; texture_dir=ASSETS/'textures/source';texture_dir.mkdir(parents=True,exist_ok=True)
 def texture(image):
  if image.name in published:return published[image.name]
@@ -85,8 +80,6 @@ excluded=set()
 for obj in bpy.data.objects:
  if obj.name in prototypes or obj.name.startswith(('PUT LIGHT','LIGHTS AND','WAŻNY','Human For Scale','Rabata')):
   excluded.add(obj);excluded.update(obj.children_recursive)
-# The original basement walls are restored. Access is through the authored Big Door.
-# Lower the circular frame sill so the existing door opening is walkable.
 frame=bpy.data.objects['Big Door Wall']
 for child in list(frame.children):
  child_world=child.matrix_world.copy();child.parent=None;child.matrix_world=child_world
@@ -106,7 +99,6 @@ for mesh in {o.data for o in selected}:
  bm=bmesh.new();bm.from_mesh(mesh);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(mesh);bm.free();mesh.update()
 dg=bpy.context.evaluated_depsgraph_get()
 for o in sorted(selected,key=lambda o:o.name):
- # Remove coincident copies using mesh identity and world transform.
  duplicate=(o.data.name,tuple(round(v,5) for row in o.matrix_world for v in row))
  if duplicate in seen:continue
  seen.add(duplicate)
@@ -118,7 +110,6 @@ for o in sorted(selected,key=lambda o:o.name):
  ev=o.evaluated_get(dg);mesh=ev.to_mesh();mesh.calc_loop_triangles()
  positions=[];normals=[];uvs=[];indices=[];groups=[];cache={}
  mats=['source:'+m.name if m else 'game:default' for m in mesh.materials]
- # Select the actual texture UV channel, including explicitly named UV Map nodes.
  uv=mesh.uv_layers.active
  for mat in mesh.materials:
   if not mat or not mat.node_tree:continue
@@ -156,11 +147,8 @@ for o in sorted(selected,key=lambda o:o.name):
     if len(hits)==4:plans[level].add(tuple(hits))
  shared[sharekey]=(key,mats or ['game:default'])
  ev.to_mesh_clear()
-# Preserve the original wall visually while allowing passage across its low sill.
 parts['Big Door Wall'].pop('meshCollider',None)
 parts['Big Door passage collision']['render']=False
-# The entrance fence has gaps between its bars. Block the bars as a whole, leaving
-# only the authored double-door opening traversable.
 fence=parts['Fence']
 fence_points=[world(fence)@(basis@Vector(c)) for c in bpy.data.objects['Fence'].bound_box]
 door_points=[world(parts[name])@(basis@Vector(c)) for name in ('Left Door','Right Door') for c in bpy.data.objects[name].bound_box]
@@ -172,7 +160,6 @@ for side,low,high in [('left',fence_min_z,door_min_z),('right',door_max_z,fence_
  if high-low<=0:raise ValueError('Entrance fence collision has no space beside the doors')
  new('Entrance fence collision '+side,[fence_x,(fence_min_y+fence_max_y)/2,(low+high)/2],render=False,
      colliders=[dict(center=[0,0,0],size=[.18,fence_max_y-fence_min_y,high-low],enabled=True,trigger=False)])
-# Interactive doors use the authored origins as their hinges.
 exit=ref('ExitHinge');exit.update(position=[31.04166,4.606414,3.499853],rotation=[0,0,0,1],scale=[1,1,1],active=True);exit.pop('colliders',None)
 door_positions=set()
 for name,n in parts.items():
@@ -189,10 +176,8 @@ for name,n in parts.items():
    pivot['position']=[n['position'][i]-exit['position'][i] for i in range(3)];pivot['exitLeaf']=True;pivot['swingAngle']=math.copysign(math.pi/2,-pivot['position'][2])
   elif any(c.name=='Important Doors' for c in bpy.data.objects[name].users_collection):
    pivot['classroomDoor']=True
-   # Paired leaves must turn to the same side of the opening.
    pivot['swingAngle']=-math.pi/2 if name in {'Wooden Door.002','Wooden Door.033','Wooden Door.079','Wooden Door.081'} else math.pi/2
   n['position']=[0,0,0];n['parent']=pivot['id']
-# Replace the original task generator body with source geometry, no doubled housing.
 gen=ref('GeneratorBody');gen['primitive']=None
 if 'Generator Body' in parts:
  source_gen=parts['Generator Body']
@@ -203,10 +188,8 @@ if 'Generator Body' in parts:
   if child.name in parts:
    part=parts[child.name];part['parent']=source_gen['id'];part['active']=True
    pose(part,original_generator.inverted()@(basis@child.matrix_world@basis.inverted()))
-# Hide imported task placeholders and scale references.
 for name,n in parts.items():
  if name.startswith(('WA','PUT ')):n['active']=False
-# Light sources and security camera viewpoints come from this scene.
 data['director']['BuildingLights']=[];data['securityCameras']=[]
 floors=[.02,3.33575,7.13575,10.96575]
 for o in selected:
@@ -222,12 +205,10 @@ screen['active']=False
 def zone(k,p,size):
  n=ref(k);n.update(position=p,rotation=[0,0,0,1],scale=[1,1,1],colliders=[dict(center=[0,0,0],size=size,enabled=True,trigger=True)])
 zone('ExitZone',[32,4.6,3.5],[4,3,5]);zone('EndZone',[35,3,3.5],[3,4,4]);zone('GeneratorRoom',[16,1.4,-39],[12,3,10])
-# Apply the four approved location comments. Positions are player feet in Y-up meters.
 notes_path=ROOT/'dev-notes/locations.json'
 notes_document=json.loads(notes_path.read_text(encoding='utf8')) if notes_path.exists() else {'notes':[]}
 notes={note['id']:note for note in notes_document.get('notes',[])}
 annotation_ids=['2d547a13-7ca6-4ab1-9a1d-8e66a92876bb','fd002fd4-9004-4ba7-9821-d19e9ce6a458','ebd1fbee-3c89-4af0-9ba8-23f505072cae','7247f9d8-f9cf-4556-9512-0b3d5900c7f8']
-# Retain the approved placements even if their review comments are later removed.
 annotation_defaults={
  annotation_ids[0]:[17.932100586392632,.019985701856901766,-50.57389375679157],
  annotation_ids[1]:[19.284863454607613,.019998566355358238,-36.49023402268353],
@@ -251,7 +232,6 @@ def relocate(node,transform):
     value=item[field];point=transform@Vector((value['x'],value['y'],-value['z']));item[field]=dict(x=point.x,y=point.y,z=-point.z)
  node['parent']='1471507226';pose(node,transform@original)
 
-# The security puzzle sits on the guard's desk, and its lever releases the exit.
 terminal=next(i for i in data['items'] if i['Kind']==8)
 terminal_node=lookup[terminal['id']]
 relocate(terminal_node,Matrix.Translation(Vector((31.25,4.58,13.18))-world(terminal_node).translation))
@@ -259,7 +239,6 @@ exit_item=next(i for i in data['items'] if i['Kind']==9)
 exit_item['id']=parts['Lever Arm.001']['id']
 exit_item['Prompt']='Otwórz drzwi dźwignią po zhakowaniu terminala'
 
-# Keep the visual body and all generator controls together, larger, with the fuel hose controls.
 generator_mark=note_position(annotation_ids[0]);generator_factor=1.0
 source_bounds=[world(parts['Generator Body'])@(basis@Vector(corner)) for corner in bpy.data.objects['Generator Body'].bound_box]
 base=Vector(((min(p.x for p in source_bounds)+max(p.x for p in source_bounds))/2,min(p.y for p in source_bounds),(min(p.z for p in source_bounds)+max(p.z for p in source_bounds))/2))
@@ -270,7 +249,6 @@ generator_keys.update(item['id'] for item in data['items'] if item['Kind']==6 an
 for key in generator_keys:
  if key != str(data['director']['GeneratorBody']):relocate(lookup[key],generator_transform)
 
-# The source lever is the interactive starter; the old pull handle is hidden.
 lever=parts.get('Generator Lever')
 if lever:
  starter_item=next(i for i in data['items'] if i['Kind']==7)
@@ -278,7 +256,6 @@ if lever:
  starter_item['id']=lever['id'];starter_item['Prompt']='Obróć dźwignię agregatu'
  data['director']['Starter']=lever['id']
 
-# Place the starter and gauge on the enlarged housing.
 body_points=source_bounds
 body_center=Vector(((min(p.x for p in body_points)+max(p.x for p in body_points))/2,(min(p.y for p in body_points)+max(p.y for p in body_points))/2,(min(p.z for p in body_points)+max(p.z for p in body_points))/2))
 body_top=max(p.y for p in body_points);body_front=max(p.z for p in body_points)
@@ -287,18 +264,15 @@ for field,point in [('FuelNeedle',(body_center.x+.28,body_top+.08,body_front+.05
 socket=next(lookup[item['id']] for item in data['items'] if item['Kind']==6 and item['Socket'] and item['Index']==0)
 relocate(socket,Matrix.Translation(Vector((body_center.x+.65,body_center.y,body_front+.08))-world(socket).translation))
 
-# Remove obsolete generator signs and the old green instruction plates.
 for n in data['nodes']:
  if n['name'] in ['SZARPAK / DWA MOCNE POCIAGNIECIA','A / AGREGAT','Generator status plate','Generator instruction plate']:
   n['active']=False
-# The cable panel faces the marked standing position along the east wall.
 wire_mark=note_position(annotation_ids[1]);panel=next(n for n in data['nodes'] if n['name']=='Fuse box')
 panel_center=world(panel).translation.copy()
 wire_transform=Matrix.Translation(Vector((wire_mark.x+.45,1.35,wire_mark.z)))@Matrix.Rotation(math.pi/2,4,'Y')@Matrix.Translation(-panel_center)
 wire_keys={n['id'] for n in data['nodes'] if n['parent']=='1208627503' and n['id'] not in generator_keys}
 for key in wire_keys:relocate(lookup[key],wire_transform)
 
-# Cable stations use a consistent row of larger plugs and matching sockets.
 def game_material(key,color,metalness=0):
  data['materials'][key]=dict(name=key,color=[*color,1],emissive=[0,0,0],roughness=.55,metalness=metalness,map=None,normalMap=None,repeat=[1,1],transparent=False)
  return key
@@ -328,11 +302,9 @@ for index in range(4):
   anchor=Vector((wire_mark.x+.31,2.1,loose_z));item['Anchor']=dict(x=anchor.x,y=anchor.y,z=-anchor.z)
   if index==2:child_shape('PE green band '+str(is_socket),n['id'],'cylinder',[.154,.017,.154],green)
   label=new(('Gniazdo ' if is_socket else 'Przewód ')+['L1','N','PE','L2'][index],(wire_mark.x+.08,.83 if is_socket else 1.68,z if is_socket else loose_z),text=dict(text=['L1','N','PE','L2'][index],size=.013,fontSize=64,color=dict(r=.93,g=.96,b=.9),anchor=4));label['rotation']=[0,-math.sqrt(.5),0,math.sqrt(.5)]
-# Old labels and indicator blocks are replaced by the larger socket rings.
 for n in data['nodes']:
  if n['id'] in wire_keys and (n.get('text') or n['name']=='Wire success LED'):n['active']=False
 
-# Fuel comes from the source tank through a draggable hose, with no carried can or pouring.
 can=ref('Can');cap_item=next(i for i in data['items'] if i['Kind']==4)
 for old in list(data['nodes']):
  if old['id']!=can['id'] and below(old,can['id']):old['active']=False
@@ -365,12 +337,10 @@ can['name']='Rura paliwowa'
 for item in data['items']:
  if item['id']==can['id']:item['Anchor']=dict(x=anchor.x,y=anchor.y,z=-anchor.z)
 data['director']['FuelOutput']=output_part['id'];data['director']['FuelInput']=input_part['id'];data['director']['FuelHose']=can['id']
-# Socket rings are the visible connection indicators.
 for item in data['items']:
  if item['Kind']==5 and item['Socket']:
   n=lookup[item['id']];item['Indicator']=next(c['id'] for c in data['nodes'] if c['parent']==n['id'] and c['name'].endswith('socket ring'))
 
-# Large supply connectors remain two ends of one visible cable.
 for item in data['items']:
  if item['Kind']!=6:continue
  n=lookup[item['id']]
@@ -387,7 +357,6 @@ for field,text,point,yaw in [('FuseText','PRZEWODY 0/4\nKABEL SIŁOWY 0/2',(wire
  ref(field)['active']=False
  label=new(field+' connection status',point,text=dict(text=text,size=.012,fontSize=64,color=dict(r=.86,g=.94,b=.8),anchor=4));label['rotation']=[0,math.sin(yaw/2),0,math.cos(yaw/2)];data['director'][field]=label['id']
 
-# Rotate the complete Big Door assembly around the authored hinge.
 hinge_object=bpy.data.objects['Big Door Hinge'];hinge_matrix=basis@hinge_object.matrix_world@basis.inverted()
 turn=new('Big Door turn',hinge_matrix.translation)
 turn['slidingDoor']=dict(pivot=turn['id'],slideObject=parts['Big Door Spin']['id'],translation=[.65,0,0],angle=math.pi/2,range=6,slideDuration=.55,turnDuration=.9)
@@ -396,12 +365,10 @@ for obj in [hinge_object,*hinge_object.children_recursive]:
  if obj.name=='Big Door Step':continue
  n=parts[obj.name];parent=parts.get(obj.parent.name) if obj.parent and obj!=hinge_object else turn
  absolute=basis@obj.matrix_world@basis.inverted();n['parent']=parent['id'];pose(n,world(parent).inverted()@absolute)
-# The note identifies the approach, while the assembly retains its authored hinge position.
 turn['slidingDoor']['approach']=list(note_position(annotation_ids[2]))
 data['director']['ServiceDirections']='W piwnicy przejdź przez metalowe drzwi Big Door. Agregat jest w głębi pomieszczenia, a przewody przy wschodniej ścianie.'
 zone('GeneratorRoom',[5.8,1.4,-42],[30.4,3,22])
 zone('StairZone',[-24,2,-39.8],[5.5,5,4])
-# Source equipment is exported independently from this same file for held items.
 data['equipmentModels']={}
 for kind,name in [('flashlight','Flashlight Body'),('radio','Radio')]:
  obj=bpy.data.objects.get(name)
@@ -409,11 +376,9 @@ for kind,name in [('flashlight','Flashlight Body'),('radio','Radio')]:
  bpy.ops.object.select_all(action='DESELECT');obj.select_set(True)
  path='buildings/'+kind+'.glb';bpy.ops.export_scene.gltf(filepath=str(ASSETS/path),export_format='GLB',use_selection=True,export_animations=False)
  data['equipmentModels'][kind]=path
-# Keep only used materials. All published texture files come from packed source images.
 used={m for n in data['nodes'] for m in n.get('materials',[]) if m}
 data['materials']={k:v for k,v in data['materials'].items() if k in used}
 data['floorMaps']=[sorted(p) for p in plans]
-# Keep the fingerprint in sync with schoolModelPlugin.ts across Git checkouts.
 fingerprint=hashlib.sha256(source.read_bytes())
 for path in (ROOT/'sources/school/gameplay.json',Path(__file__),notes_path):
  if path != notes_path or path.exists():

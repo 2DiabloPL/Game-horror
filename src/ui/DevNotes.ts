@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { SchoolGame } from '../game/SchoolGame';
 import type { LocationNote } from '../../tools/devNotesStore';
 
-/** Local development annotations. The Vite endpoint writes the project JSON. */
 export class DevNotes {
   private notes: LocationNote[] = [];
   private panel = document.createElement('section');

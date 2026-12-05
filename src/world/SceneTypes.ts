@@ -1,4 +1,3 @@
-/** Neutralny format sceny. Identyfikatory są tekstem — Unity używa też liczb 64-bitowych. */
 export type VectorData = [number, number, number];
 export type QuaternionData = [number, number, number, number];
 export type ColorData = { r: number; g: number; b: number; a?: number };

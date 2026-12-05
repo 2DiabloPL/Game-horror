@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
 
-/** Outline of the player's assigned chair while it is the active objective. */
 export class SeatHighlight {
   private readonly entries: { source: THREE.Mesh; line: THREE.LineSegments }[] = [];
   constructor(world: SchoolWorld, scene: THREE.Scene) {

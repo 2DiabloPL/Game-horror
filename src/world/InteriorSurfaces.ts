@@ -1,59 +1,30 @@
 import * as THREE from 'three';
 import type { MaterialData } from './SceneTypes';
 
-/**
- * Detal powierzchni wnętrza szkoły (korytarze, schody, drzwi, meble).
- *
- * Ściany i podłogi wnętrza mają w eksporcie zerowe UV i jednolity kolor, więc wyglądały
- * „czysto”. Tu generujemy raz proceduralne, kafelkowalne tekstury (tynk, olejna lamperia,
- * lastryko, beton, drewno) i nakładamy je triplanarnie w shaderze, w metrach:
- * - kolor materiału zostaje, tekstura tylko go moduluje (plamy, ziarno, odpryski, zacieki),
- * - wysokość z tekstury daje lekki relief (bump z pochodnych ekranowych),
- * - druga, duża tekstura „brudu” rozbija powtarzalność: zacieki na ścianach, przetarcia,
- *   ciemniejsze plamy na podłodze.
- * Ściany i podłogi używają współrzędnych świata (ciągłość między segmentami budynku),
- * drewno — współrzędnych obiektu (drzwi i szuflady się ruszają, tekstura nie „pływa”).
- * Oprócz wnętrza obejmuje teren przed wejściem: chodnik, schody wejściowe, trawniki.
- */
 
 type Kind = 'plaster' | 'paint' | 'terrazzo' | 'concrete' | 'wood' | 'paving' | 'grass';
 
 interface Surface {
   kind: Kind;
-  /** Rozmiar kafla tekstury detalu w metrach. */
   tile: number;
-  /** Siła modulacji koloru (0 = brak, 1 = pełna). */
   albedo: number;
-  /** Siła reliefu. */
   bump: number;
-  /** Siła plam brudu z dużej tekstury. */
   dirt: number;
-  /** Siła pionowych zacieków (tylko powierzchnie pionowe). */
   drip: number;
-  /** Mnożnik koloru w miejscach brudu. */
   dirtColor: [number, number, number];
-  /** true: współrzędne obiektu (ruchome elementy). */
   objectSpace?: boolean;
-  /**
-   * Zastępuje oryginalną teksturę materiału (gdy UV w eksporcie są puste lub rozciągnięte,
-   * z tekstury zostaje jeden ciemny piksel). Wartość to nowy kolor materiału (liniowy RGB).
-   */
   replaceMap?: [number, number, number];
 }
 
-/** Materiały wnętrza (nazwy z eksportu Blendera). Nic spoza listy nie jest ruszane. */
 const surfaces: Record<string, Surface> = {
-  // Górna część ścian korytarzy, klatek schodowych.
   'WNĘTRZE | Jasny drobny tynk': {
     kind: 'plaster', tile: 2.4, albedo: 0.5, bump: 0.8, dirt: 0.3, drip: 0.2,
     dirtColor: [0.8, 0.77, 0.7],
   },
-  // Olejna lamperia na dole ścian.
   'WNĘTRZE | Delikatna lamperia szałwiowa': {
     kind: 'paint', tile: 1.8, albedo: 0.55, bump: 0.8, dirt: 0.3, drip: 0.1,
     dirtColor: [0.78, 0.76, 0.7],
   },
-  // Podłogi korytarzy i stopnie.
   'WNĘTRZE | Delikatne lastryko': {
     kind: 'terrazzo', tile: 2.0, albedo: 1.0, bump: 0.7, dirt: 0.75, drip: 0.0,
     dirtColor: [0.6, 0.56, 0.48],
@@ -70,17 +41,14 @@ const surfaces: Record<string, Surface> = {
     kind: 'plaster', tile: 2.4, albedo: 0.5, bump: 0.8, dirt: 0.3, drip: 0.2,
     dirtColor: [0.8, 0.77, 0.7],
   },
-  // Sufity korytarzy i klatek schodowych: zacieki wody, szare plamy.
   Roof: {
     kind: 'plaster', tile: 2.6, albedo: 0.45, bump: 0.6, dirt: 0.35, drip: 0.0,
     dirtColor: [0.8, 0.76, 0.66],
   },
-  // Ciemne stopnie i posadzki klatek schodowych.
   Floor: {
     kind: 'concrete', tile: 2.0, albedo: 1.0, bump: 1.0, dirt: 0.6, drip: 0.0,
     dirtColor: [0.7, 0.66, 0.6],
   },
-  // Drzwi, szafki, szuflady, półki, ławki, biurka.
   Wood: {
     kind: 'wood', tile: 1.2, albedo: 1.0, bump: 0.8, dirt: 0.5, drip: 0.0,
     dirtColor: [0.7, 0.62, 0.52], objectSpace: true,
@@ -90,24 +58,18 @@ const surfaces: Record<string, Surface> = {
     dirtColor: [0.7, 0.62, 0.52], objectSpace: true,
   },
 
-  // --- Teren przed szkołą ---
-  // Chodnik z płyt 60×60 (kafel 2,4 m = 4×4 płyty).
   'NOWE | Chodnik płyty betonowe 60x60': {
     kind: 'paving', tile: 2.4, albedo: 1.0, bump: 1.2, dirt: 0.7, drip: 0.3,
     dirtColor: [0.6, 0.6, 0.5],
   },
-  // Jasne ścieżki, posadzka podcienia przy wejściu.
   'Light Concrete': {
     kind: 'concrete', tile: 3.0, albedo: 0.8, bump: 1.0, dirt: 0.65, drip: 0.4,
     dirtColor: [0.62, 0.6, 0.5],
   },
-  // Schody wejściowe i opaski z betonu.
   'NOWE | Beton drobnoziarnisty': {
     kind: 'concrete', tile: 2.0, albedo: 1.0, bump: 1.4, dirt: 0.8, drip: 0.6,
-    // Kolor jak płyty chodnika (0.43, 0.43, 0.40), minimalnie ciemniej, żeby krawędzie stopni było widać.
     dirtColor: [0.55, 0.56, 0.45], replaceMap: [0.4, 0.4, 0.375],
   },
-  // Trawniki.
   Grass: {
     kind: 'grass', tile: 3.0, albedo: 1.0, bump: 1.0, dirt: 0.6, drip: 0.0,
     dirtColor: [1.15, 0.85, 0.55],
@@ -124,7 +86,6 @@ const surfaces: Record<string, Surface> = {
 
 const SIZE = 512;
 
-/** Deterministyczny generator (mulberry32). */
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -136,7 +97,6 @@ function rng(seed: number) {
   };
 }
 
-/** Kafelkowalny szum wartości: siatka `px`×`py` zawija się na brzegach. */
 function lattice(px: number, py: number, seed: number): Float32Array {
   const r = rng(seed);
   const g = new Float32Array(px * py);
@@ -164,7 +124,6 @@ function valueNoise(g: Float32Array, px: number, py: number, u: number, v: numbe
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
 
-/** Kafelkowalny fBm; `px`/`py` to okresy pierwszej oktawy w osiach (anizotropia, np. słoje). */
 function makeFbm(seed: number, px: number, py: number, octaves: number) {
   const layers = Array.from({ length: octaves }, (_, o) => {
     const ppx = px << o;
@@ -190,7 +149,6 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Bufory: kolor RGB (0.5 = bez zmiany) i wysokość. */
 interface Canvas {
   r: Float32Array;
   g: Float32Array;
@@ -213,7 +171,6 @@ function blank(): Canvas {
   return c;
 }
 
-/** Rysuje kafelkowalną kreskę (pęknięcie, rysa) błądzeniem losowym. */
 function scratch(
   c: Canvas,
   r: () => number,
@@ -263,7 +220,6 @@ function plaster(seed: number): Canvas {
       c.b[i] = tone - (b - 0.5) * 0.05;
       c.h[i] = 0.5 + (gr - 0.5) * 0.55 + (t - 0.5) * 0.35 + speck * 2;
     }
-  // Włoskowate pęknięcia tynku.
   for (let k = 0; k < 3; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, r() * Math.PI * 2, 40 + r() * 80, 0.9, 0.25, 0.04);
   return c;
@@ -273,8 +229,8 @@ function paint(seed: number): Canvas {
   const c = blank();
   const r = rng(seed);
   const blotch = makeFbm(seed + 1, 4, 4, 5);
-  const brush = makeFbm(seed + 2, 4, 96, 3); // poziome pociągnięcia pędzla
-  const orange = makeFbm(seed + 3, 48, 48, 2); // „skórka pomarańczy” farby olejnej
+  const brush = makeFbm(seed + 2, 4, 96, 3);
+  const orange = makeFbm(seed + 3, 48, 48, 2);
   for (let y = 0; y < SIZE; y++)
     for (let x = 0; x < SIZE; x++) {
       const u = x / SIZE;
@@ -289,14 +245,12 @@ function paint(seed: number): Canvas {
       c.b[i] = tone;
       c.h[i] = 0.5 + (br - 0.5) * 0.3 + (o - 0.5) * 0.25;
     }
-  // Odpryski farby: jaśniejszy tynk spod spodu, ostry uskok wysokości.
-  // Kształt z szumu o wysokiej częstotliwości: postrzępione, wydłużone płaty, nie kółka.
   const chipShape = makeFbm(seed + 50, 32, 32, 3);
   for (let k = 0; k < 5; k++) {
     const cx = r() * SIZE;
     const cy = r() * SIZE;
     const rad = 3 + r() * r() * 14;
-    const stretch = 1.4 + r() * 1.6; // odpryski rozchodzą się poziomo
+    const stretch = 1.4 + r() * 1.6;
     const R = Math.ceil(rad * stretch * 1.4);
     for (let dy = -R; dy <= R; dy++)
       for (let dx = -R; dx <= R; dx++) {
@@ -307,14 +261,12 @@ function paint(seed: number): Canvas {
         if (d > 1) continue;
         const i = ((Math.round(py) & (SIZE - 1)) * SIZE) + (Math.round(px) & (SIZE - 1));
         const edge = d > 0.8 ? -0.1 : 0;
-        // Spod farby wychodzi szarawy tynk: rozjaśnienie i odbarwienie, nie jaskrawa plama.
         c.r[i] = c.r[i] * 0.4 + 0.36 + edge;
         c.g[i] = c.g[i] * 0.4 + 0.33 + edge;
         c.b[i] = c.b[i] * 0.4 + 0.32 + edge;
         c.h[i] = 0.3;
       }
   }
-  // Rysy i otarcia (krzesła, plecaki).
   for (let k = 0; k < 18; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, (r() - 0.5) * 0.5, 15 + r() * 70, 0.15, 0.2, -0.06);
   for (let k = 0; k < 10; k++)
@@ -340,13 +292,12 @@ function terrazzo(seed: number): Canvas {
       c.b[i] = tone - 0.015;
       c.h[i] = 0.55 + (f - 0.5) * 0.12;
     }
-  // Kruszywo: drobne, nieregularne ziarna w kilku odcieniach.
   const palette: [number, number, number][] = [
-    [0.78, 0.76, 0.72], // biały marmur
+    [0.78, 0.76, 0.72],
     [0.66, 0.64, 0.6],
-    [0.3, 0.29, 0.28], // czarny bazalt
+    [0.3, 0.29, 0.28],
     [0.4, 0.38, 0.36],
-    [0.62, 0.42, 0.34], // czerwonawy
+    [0.62, 0.42, 0.34],
     [0.5, 0.48, 0.4],
   ];
   for (let k = 0; k < 5200; k++) {
@@ -371,7 +322,6 @@ function terrazzo(seed: number): Canvas {
         c.h[i] = 0.6;
       }
   }
-  // Dylatacje lastryka: pola 1×1 m (kafel = 2 m, więc linie co pół tekstury).
   for (let y = 0; y < SIZE; y++)
     for (let x = 0; x < SIZE; x++) {
       const lx = Math.min(x % (SIZE / 2), SIZE / 2 - (x % (SIZE / 2)));
@@ -385,7 +335,6 @@ function terrazzo(seed: number): Canvas {
       c.b[i] = c.b[i] * (1 - k) + 0.22 * k;
       c.h[i] -= 0.3 * k;
     }
-  // Rysy i ubytki.
   for (let k = 0; k < 14; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, r() * Math.PI * 2, 20 + r() * 90, 0.25, 0.15, 0.06);
   for (let k = 0; k < 4; k++)
@@ -411,7 +360,6 @@ function concrete(seed: number): Canvas {
       c.b[i] = tone - (b - 0.5) * 0.04;
       c.h[i] = 0.5 + (gr - 0.5) * 0.6 + (b - 0.5) * 0.2;
     }
-  // Pory i wżery.
   for (let k = 0; k < 900; k++) {
     const cx = Math.floor(r() * SIZE);
     const cy = Math.floor(r() * SIZE);
@@ -435,7 +383,6 @@ function concrete(seed: number): Canvas {
 function wood(seed: number): Canvas {
   const c = blank();
   const r = rng(seed);
-  // Słoje wzdłuż osi v: niska częstotliwość w v, wysoka w u.
   const warp = makeFbm(seed + 1, 3, 1, 4);
   const fiber = makeFbm(seed + 2, 128, 4, 3);
   const blotch = makeFbm(seed + 3, 3, 3, 4);
@@ -455,7 +402,6 @@ function wood(seed: number): Canvas {
       c.b[i] = tone - 0.03 * ringSharp;
       c.h[i] = 0.5 + (f - 0.5) * 0.5 - ringSharp * 0.15;
     }
-  // Rysy, otarcia, wgniecenia.
   for (let k = 0; k < 30; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, r() * Math.PI * 2, 8 + r() * 60, 0.12, 0.22, -0.09);
   for (let k = 0; k < 10; k++)
@@ -463,11 +409,10 @@ function wood(seed: number): Canvas {
   return c;
 }
 
-/** Płyty chodnikowe: każda płyta w innym odcieniu, ciemne fugi z mchem, wyszczerbione krawędzie. */
 function paving(seed: number): Canvas {
   const c = blank();
   const r = rng(seed);
-  const slabs = 4; // płyt na kafel
+  const slabs = 4;
   const cell = SIZE / slabs;
   const slabTone = Array.from({ length: slabs * slabs }, () => (r() - 0.5) * 0.14);
   const slabTilt = Array.from({ length: slabs * slabs }, () => (r() - 0.5) * 0.25);
@@ -485,7 +430,6 @@ function paving(seed: number): Canvas {
       const s = sy * slabs + sx;
       const lx = x - sx * cell;
       const ly = y - sy * cell;
-      // Odległość od krawędzi płyty, z wyszczerbieniami.
       const edge = Math.min(lx, ly, cell - lx, cell - ly) + (chip(u, v) - 0.5) * 7;
       const b = blotch(u, v);
       const gr = grain(u, v);
@@ -495,7 +439,6 @@ function paving(seed: number): Canvas {
       c.b[i] = tone - 0.01;
       c.h[i] = 0.6 + (gr - 0.5) * 0.35 + slabTilt[s] * ((lx - cell / 2) / cell);
       if (edge < 3.2) {
-        // Fuga: ciemna, wklęsła, miejscami zielona od mchu.
         const m = smooth(0.45, 0.7, moss(u, v));
         const k = edge < 1.6 ? 1 : 0.5;
         c.r[i] = c.r[i] * (1 - k) + (0.2 - m * 0.04) * k;
@@ -504,12 +447,10 @@ function paving(seed: number): Canvas {
         c.h[i] = 0.15 + (1 - k) * 0.3;
       }
     }
-  // Pęknięte płyty i rysy.
   for (let k = 0; k < 3; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, r() * Math.PI * 2, 60 + r() * 90, 0.7, 0.35, 0.12);
   for (let k = 0; k < 12; k++)
     scratch(c, r, r() * SIZE, r() * SIZE, r() * Math.PI * 2, 10 + r() * 30, 0.4, 0.15, 0.05);
-  // Ciemne plamy (guma do żucia, olej, kałuże).
   for (let k = 0; k < 40; k++) {
     const cx = Math.floor(r() * SIZE);
     const cy = Math.floor(r() * SIZE);
@@ -528,7 +469,6 @@ function paving(seed: number): Canvas {
   return c;
 }
 
-/** Trawa: źdźbła, kępy, pożółkłe placki i prześwity ziemi. */
 function grass(seed: number): Canvas {
   const c = blank();
   const r = rng(seed);
@@ -545,13 +485,10 @@ function grass(seed: number): Canvas {
       const d = smooth(0.5, 0.75, dry(u, v));
       const s = smooth(0.62, 0.8, soil(u, v));
       const f = fine(u, v);
-      // Mnożnik koloru materiału (1 = bez zmiany).
       const tone = 0.95 + (cl - 0.5) * 0.8 + (f - 0.5) * 0.6;
-      // Zielone ↔ słomkowe (więcej czerwieni, mniej błękitu).
       let rr = tone * (1 - d) + tone * 2.1 * d;
       let gg = tone * (1 - d) + tone * 1.15 * d;
       let bb = tone * (1 - d) + tone * 0.8 * d;
-      // Prześwity błota.
       rr = rr * (1 - s) + 1.9 * s;
       gg = gg * (1 - s) + 0.75 * s;
       bb = bb * (1 - s) + 1.8 * s;
@@ -560,7 +497,6 @@ function grass(seed: number): Canvas {
       c.b[i] = bb * 0.5;
       c.h[i] = 0.5 + (f - 0.5) * 0.4 + (cl - 0.5) * 0.3 - s * 0.2;
     }
-  // Pojedyncze źdźbła: krótkie jasne i ciemne kreski w różnych kierunkach.
   for (let k = 0; k < 9000; k++) {
     const x0 = r() * SIZE;
     const y0 = r() * SIZE;
@@ -580,7 +516,6 @@ function grass(seed: number): Canvas {
   return c;
 }
 
-/** Duża, wspólna tekstura brudu: R plamy, G zacieki pionowe, B drobne przetarcia. */
 function grime(seed: number): Canvas {
   const c = blank();
   const blotch = makeFbm(seed + 1, 2, 2, 6);
@@ -629,13 +564,13 @@ const generators: Record<Kind, (seed: number) => Canvas> = {
   grass,
 };
 
-const vertexHead = /* glsl */ `
+const vertexHead =  `
 varying vec3 vIsPos;
 varying vec3 vIsNrm;
 uniform float uIsObject;
 `;
 
-const vertexBody = /* glsl */ `
+const vertexBody =  `
 {
   vec3 isS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
   vec3 isWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
@@ -645,7 +580,7 @@ const vertexBody = /* glsl */ `
 }
 `;
 
-const fragmentHead = /* glsl */ `
+const fragmentHead =  `
 varying vec3 vIsPos;
 varying vec3 vIsNrm;
 uniform sampler2D uIsDetail;
@@ -667,7 +602,7 @@ vec3 isPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
 }
 `;
 
-const fragmentAlbedo = /* glsl */ `
+const fragmentAlbedo =  `
 float isHeight = 0.5;
 {
   vec3 isN = normalize(vIsNrm);
@@ -677,7 +612,6 @@ float isHeight = 0.5;
   vec4 isD = texture2D(uIsDetail, isP.zy) * isW.x
            + texture2D(uIsDetail, isP.xz) * isW.y
            + texture2D(uIsDetail, isP.xy) * isW.z;
-  // Brud w skali ~7 m, przesunięty, żeby nie pokrywał się z kaflem detalu.
   vec3 isG3 = vIsPos * 0.14 + vec3(0.37, 0.11, 0.73);
   vec4 isG = texture2D(uIsGrime, isG3.zy) * isW.x
            + texture2D(uIsGrime, isG3.xz) * isW.y
@@ -690,19 +624,13 @@ float isHeight = 0.5;
 }
 `;
 
-const fragmentNormal = /* glsl */ `
+const fragmentNormal =  `
 {
-  // Wysokość 0..1 to ok. 6 mm reliefu; pochodne w przestrzeni widoku dają nachylenie w metrach.
   vec2 isDH = vec2(dFdx(isHeight), dFdy(isHeight)) * uIsBump * 0.006;
   normal = isPerturb(-vViewPosition, normal, isDH, faceDirection);
 }
 `;
 
-/**
- * Podpina detal pod materiały wnętrza. Zmienia tylko materiały z listy `surfaces`.
- * @param data materiały z JSON-a sceny (po identyfikatorze)
- * @param materials gotowe materiały Three.js (po identyfikatorze)
- */
 export function applyInteriorSurfaces(
   data: Record<string, MaterialData>,
   materials: Map<string, THREE.Material>,

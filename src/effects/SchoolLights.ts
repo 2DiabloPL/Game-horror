@@ -5,15 +5,10 @@ import { atmosphere } from './AtmosphereConfig';
 import { Environment } from './Environment';
 import { createTorchCookie } from './Flashlight';
 
-/** Tyle świateł jednocześnie oświetla scenę. Stała liczba = brak rekompilacji shaderów. */
 const POOL = 5;
-/** Najbliższe lampy z tej puli rzucają prawdziwe cienie (ściany, filary, regały, meble). */
 const SHADOW_SLOTS = atmosphere.shadowSlots;
-/** O tyle metrów lampa musi być bliżej, żeby przejąć slot z cieniem (histereza). */
 const SHADOW_SWAP = 1.2;
-/** Odległość (m), na której ostatnie światło puli płynnie gaśnie przy zmianie zestawu. */
 const BLEND = 3.2;
-/** Piętra są ważone mocniej, żeby lampy z innej kondygnacji nie przeświecały przez sufit. */
 const FLOOR_WEIGHT = 2.6;
 
 interface Source {
@@ -81,7 +76,6 @@ export class SchoolLights {
   private sunLight: THREE.DirectionalLight;
   private sunDir = new THREE.Vector3(-0.4, -0.8, -0.45);
   private sunDay = { intensity: 1, color: new THREE.Color('#fff4e0') };
-  /** Lampy sufitowe świecą w dzień (przy zachmurzeniu) i po przywróceniu prądu. */
   lampsOn = false;
   private night = false;
   private stormAt = 14;
@@ -91,7 +85,6 @@ export class SchoolLights {
   private readonly nDist = new Float32Array(POOL);
   private readonly beamTarget = new THREE.Vector3();
   readonly environment: Environment;
-  /** Siła aktualnego błysku pioruna 0..1. */
   flash = 0;
   forcedDarkUntil = 0;
   flashlightOn = true;
@@ -125,11 +118,8 @@ export class SchoolLights {
           faulty: (index * 7 + 3) % atmosphere.faultyLampEvery === 0,
         };
       });
-    // Oryginalne światła budynku nigdy nie są rysowane — zastępuje je stała pula.
     for (const source of this.sources) source.light.visible = false;
     for (let i = 0; i < POOL; i++) {
-      // Lampa sufitowa świeci w dół szerokim stożkiem: plamy światła na podłodze,
-      // ciemne sufity i kąty zamiast równomiernego oświetlenia punktowego.
       const light = new THREE.SpotLight(
         '#ffffff',
         0,
@@ -170,7 +160,6 @@ export class SchoolLights {
       .refs('RescueLights')
       .map((object) => world.scene.lights.get(String(object.userData.sourceId))!)
       .filter(Boolean);
-    // Własne słońce z cieniem podąża za graczem; oryginalne światło sceny jest wyłączone.
     const original = world
       .ref('Sun')
       .children.find(
@@ -182,7 +171,6 @@ export class SchoolLights {
       this.sunDay.color.copy(original.color);
       original.visible = false;
     }
-    // Oryginalne słońce świeci prawie pionowo (brak światła przez okna) — używamy skośnego.
     this.sunDir.fromArray(atmosphere.sunDirection).normalize();
     this.sunLight = new THREE.DirectionalLight(this.sunDay.color, this.sunDay.intensity);
     this.sunLight.castShadow = true;
@@ -218,7 +206,6 @@ export class SchoolLights {
 
   setNight(): void {
     this.night = true;
-    // Noc: słońce służy tylko do błysków pioruna, bez kosztownych cieni.
     this.sunLight.castShadow = false;
     this.environment.apply(true);
     this.ambient.color.setRGB(0.02, 0.031, 0.05);
@@ -236,7 +223,6 @@ export class SchoolLights {
   ): void {
     this.time += dt;
     const lampsOn = run.powered || run.phase === 'morning';
-    // Po podniesieniu latarki w ciemności i po awarii zasilania zapal ją automatycznie.
     if (run.flashlightTaken && !lampsOn && (!this.hadFlashlight || this.lampsOn))
       this.flashlightOn = true;
     this.hadFlashlight = run.flashlightTaken;
@@ -261,7 +247,6 @@ export class SchoolLights {
         1 - Math.exp(-dt / atmosphere.flashlightLag),
       );
     }
-    // Delikatne drżenie żarnika i rzadkie krótkie przygasanie — latarka żyje.
     const wobble =
       1 +
       0.025 * Math.sin(elapsed * 23.1) * Math.sin(elapsed * 7.7) -
@@ -284,7 +269,6 @@ export class SchoolLights {
       this.sunLight.color.copy(this.sunDay.color);
       this.sunLight.intensity = this.sunDay.intensity * atmosphere.sunBoost;
     }
-    // Cień słońca obejmuje okolicę gracza; środek przyciągany do siatki, żeby krawędzie nie falowały.
     const grid = 1;
     this.sunLight.target.position.set(
       Math.round(head.x / grid) * grid,
@@ -297,7 +281,6 @@ export class SchoolLights {
     this.environment.update(dt, this.flash, head);
   }
 
-  /** Podwójny błysk: ostry, przerwa, dłuższy i wygasanie. Zwraca 0..1. */
   private lightning(elapsed: number): number {
     if (this.stormStart < 0 && elapsed > this.stormAt) {
       this.stormStart = elapsed;
@@ -318,10 +301,6 @@ export class SchoolLights {
     return Math.min(1, first * 0.85 + second * flutter);
   }
 
-  /**
-   * Ustawia pulę świateł wokół `position`. Wywoływana też przez monitoring,
-   * więc nie alokuje i nie zmienia liczby aktywnych świateł.
-   */
   lightView(powered: boolean, position: THREE.Vector3): void {
     if (!powered || !this.sources.length) {
       for (let i = 0; i < POOL; i++) {
@@ -335,7 +314,6 @@ export class SchoolLights {
     let count = 0;
     for (let i = 0; i < this.sources.length; i++) {
       const p = this.sources[i].position;
-      // Lampa świeci w dół: ta poniżej głowy (piętro niżej) nic tu nie oświetli.
       const rise = p.y - position.y;
       const dy = rise >= -0.3 ? rise * FLOOR_WEIGHT : 40 - rise * FLOOR_WEIGHT;
       const dx = p.x - position.x;
@@ -385,7 +363,6 @@ export class SchoolLights {
         (this.night ? 1 : atmosphere.dayLampScale) *
         weight *
         flicker;
-      // Poświata znika, gdy kamera jest tuż przy lampie — inaczej zalewa cały ekran.
       const real = Math.hypot(
         source.position.x - position.x,
         source.position.y - position.y,
@@ -401,10 +378,6 @@ export class SchoolLights {
     }
   }
 
-  /**
-   * Przypisuje najbliższe lampy do slotów tak, by lampa zostawała w swoim slocie
-   * (stabilne cienie), a sloty z cieniem zajmowały najbliższe z nich.
-   */
   private assignSlots(count: number): void {
     const { nIndex, nDist, slotSource, slotDist, taken } = this;
     taken.fill(0);
@@ -454,7 +427,6 @@ export class SchoolLights {
       atmosphere.lampFlicker *
         Math.max(0, Math.sin(source.seed + t * 4.1) * Math.sin(source.seed * 2 + t * 17));
     if (!source.faulty) return mild;
-    // Uszkodzone lampy: serie szybkich zgaśnięć i trzaski.
     const burst =
       Math.sin(t * 0.7 + source.seed) * Math.sin(t * 1.9 + source.seed * 3) > 0.74;
     if (!burst) return mild;
@@ -463,13 +435,8 @@ export class SchoolLights {
     return mild * (gate - Math.floor(gate) > 0.45 ? 1 : 0.08);
   }
 
-  /**
-   * Kompiluje shadery dla wszystkich kombinacji świateł z góry (ekran ładowania),
-   * żeby pierwsze włączenie prądu albo latarki nie zacinało gry.
-   */
   async warmup(renderer: THREE.WebGLRenderer, camera: THREE.Camera): Promise<void> {
     const position = camera.getWorldPosition(new THREE.Vector3());
-    // [cień słońca, lampy, latarka, światło ratunkowe]
     const combos: [boolean, boolean, boolean, boolean][] = [
       [true, true, false, false],
       [true, false, false, false],

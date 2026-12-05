@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { SchoolCar } from './SchoolCar';
 import { CAR_PARK_POSITION } from '../game/Arrival';
 
-/** Scripted arrival and departure in the real school scene. */
 export class DriveSequence {
   readonly camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, .05, 180);
   private readonly car: SchoolCar;

@@ -1,4 +1,3 @@
-﻿"""Prepare licensed school field recordings, retaining the old build command name."""
 from pathlib import Path
 import urllib.request,hashlib,subprocess
 ROOT=Path(__file__).resolve().parents[1]

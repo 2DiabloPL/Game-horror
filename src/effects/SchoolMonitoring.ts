@@ -78,7 +78,6 @@ export class SchoolMonitoring {
     this.monitor.add(titleStrip, this.title.mesh, map);
     world.addItem('monitor', this.monitor, video);
 
-    // Oświetlenie nocne jest widoczne wyłącznie w podglądzie monitoringu.
     this.camera.layers.enable(surveillanceLayer);
     this.nightVision.layers.set(surveillanceLayer);
     scene.add(this.nightVision);
@@ -186,7 +185,6 @@ export class SchoolMonitoring {
     const previousTarget = renderer.getRenderTarget();
     const xrEnabled = renderer.xr.enabled;
     this.nightVision.visible = night;
-    // Pomiń HUD, ekrany i model ciała używany w widoku pierwszoosobowym.
     const hidden = [this.monitor, phone, head, this.seatedBody].filter(
       (object) => object.visible,
     );

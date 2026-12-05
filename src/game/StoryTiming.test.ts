@@ -42,7 +42,6 @@ test('closed-door line waits until player approaches the exit; first monster sou
     vr: { active: false }, notify() {},
   };
   const scares = new SchoolScares(game);
-  // Avoid the independent scripted repositioning when power has just returned.
   (scares as any).classroomMonsterPlaced = true;
   scares.update(); assert.deepEqual(events, []);
   monster.visible = true; scares.update(); scares.update();

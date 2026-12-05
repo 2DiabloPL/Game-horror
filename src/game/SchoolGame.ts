@@ -29,7 +29,6 @@ import { ScreenTransitions } from '../ui/ScreenTransitions';
 import { SchoolPhone } from '../ui/SchoolPhone';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-/** Łączy gotowe moduły. Reguły pozostają w SchoolRun, a efekty w effects/. */
 export class SchoolGame {
   run = new SchoolRun();
   readonly player: PlayerRig;
@@ -444,7 +443,6 @@ export class SchoolGame {
     void this.transitions.gameOver(() => { if (!this.vr.active) this.desktop.pause(); });
   }
 
-  /** Mgła ogranicza widoczność, więc dalsze siatki i płaszczyzna odcięcia są zbędne. */
   private applyViewRange(): void {
     const range = this.lights.environment.visibility;
     this.culler.update(this.head, range);

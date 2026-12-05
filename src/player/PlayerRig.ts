@@ -66,8 +66,6 @@ export class PlayerRig {
       this.cameraDrift.z = THREE.MathUtils.damp(this.cameraDrift.z, moving ? -atmosphere.sway : 0, 7, dt);
       this.walkBlend = THREE.MathUtils.damp(this.walkBlend, moving ? 1 : 0, 8, dt);
       const sway = walkSway(this.gait, this.walkBlend, sprint);
-      // Przesunięcie w bok liczone względem kierunku patrzenia, a przechył bezwzględnie
-      // (nadpisuje poprzedni), żeby nie narastał razem z obrotem myszą.
       const angles = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
       if (Math.abs(angles.z - sway.roll) > 1e-6) {
         angles.z = sway.roll;

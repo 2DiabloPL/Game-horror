@@ -8,12 +8,6 @@ interface Entry {
   hidden: boolean;
 }
 
-/**
- * Odcina siatki, które mgła i tak całkowicie zasłania. Szkoła ma ~1,4 mln
- * trójkątów i ~3 tys. wywołań rysowania; w nocy, przy gęstej mgle, większość
- * kampusu jest poza zasięgiem widoku. Przeżywa przełączanie widoczności przez
- * grę: ukrywa wyłącznie to, co sam ukrył, i tylko to odkrywa.
- */
 export class SceneCuller {
   enabled = true;
   hiddenCount = 0;
@@ -46,7 +40,6 @@ export class SceneCuller {
     return this.entries.length;
   }
 
-  /** Ukrywa siatki dalsze niż `range` od `position` (liczone od krawędzi sfery otaczającej). */
   update(position: THREE.Vector3, range: number): void {
     if (!this.enabled) return;
     let hiddenCount = 0;
@@ -64,7 +57,6 @@ export class SceneCuller {
     this.hiddenCount = hiddenCount;
   }
 
-  /** Przywraca wszystko (np. dla edytora układu, który pokazuje całą scenę). */
   disable(): void {
     if (!this.enabled) return;
     this.enabled = false;

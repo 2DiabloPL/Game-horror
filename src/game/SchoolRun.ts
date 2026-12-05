@@ -1,4 +1,3 @@
-/** Reguły gry. Ten plik nie zna grafiki, kontrolerów ani dźwięku. */
 export type SchoolPhase =
   'morning' | 'blackout' | 'night' | 'generator' | 'terminal' | 'escape' | 'complete';
 export type StarterResult = 'ignored' | 'not-ready' | 'cough' | 'started';

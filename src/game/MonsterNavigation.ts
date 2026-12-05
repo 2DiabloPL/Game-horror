@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-/** A bounded ground-following search used when a direct pursuit runs into walls. */
 export function* monsterRouteSearch(world: SchoolWorld, start: THREE.Vector3, goal: THREE.Vector3): Generator<void, THREE.Vector3[], void> {
   const spacing = 0.8;
   const area = new THREE.Box3(
@@ -60,7 +59,6 @@ export function* monsterRouteSearch(world: SchoolWorld, start: THREE.Vector3, go
   return path.reverse();
 }
 
-/** Synchronous helper for offline checks; gameplay advances the search over frames. */
 export function findMonsterRoute(world: SchoolWorld, start: THREE.Vector3, goal: THREE.Vector3): THREE.Vector3[] {
   const search = monsterRouteSearch(world, start, goal);
   for (;;) {

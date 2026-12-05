@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { SchoolCar } from './SchoolCar';
 
-/** Separate looping forest scene, so the school is never moved for the menu. */
 export class ForestMenu {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, .1, 180);

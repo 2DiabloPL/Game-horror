@@ -1,6 +1,5 @@
 ﻿import * as THREE from 'three';
 
-/** Małe efekty pomocnicze: strumień paliwa i krótki błysk przy podłączeniu. */
 export class SchoolParticles {
   private stream = new THREE.Mesh(
     new THREE.CylinderGeometry(0.006, 0.006, 1, 6),

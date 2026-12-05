@@ -5,7 +5,6 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { atmosphere as settings } from './AtmosphereConfig';
 
-/** Obniżamy koszt efektów, ale zachowujemy natywną ostrość obrazu. */
 export const qualityTiers = [
   { scale: 1, msaa: settings.msaaSamples, bloom: true, mist: true },
   { scale: 1, msaa: 2, bloom: true, mist: true },
@@ -13,7 +12,7 @@ export const qualityTiers = [
   { scale: 1, msaa: 0, bloom: false, mist: false },
 ] as const;
 
-const gradeVertex = /* glsl */ `
+const gradeVertex =  `
   precision highp float;
   uniform mat4 modelViewMatrix;
   uniform mat4 projectionMatrix;
@@ -25,12 +24,7 @@ const gradeVertex = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 
-/**
- * Jeden przebieg końcowy zamiast pięciu: aberracja i lekka dystorsja soczewki,
- * mapowanie tonów ACES, zimne cienie, winieta, ziarno i dithering (koniec
- * z bandingiem w ciemnych gradientach).
- */
-const gradeFragment = /* glsl */ `
+const gradeFragment =  `
   precision highp float;
   uniform sampler2D tDiffuse;
   uniform float uTime;
@@ -86,7 +80,7 @@ const gradeFragment = /* glsl */ `
     fragColor.rgb += tri * (uGrain * (1.15 - shown) + 1.0 / 255.0);
   }`;
 
-const dustVertex = /* glsl */ `
+const dustVertex =  `
   uniform float uTime;
   uniform vec3 uCam;
   uniform vec3 uForward;
@@ -103,7 +97,6 @@ const dustVertex = /* glsl */ `
     p = center + mod(p - center + 0.5 * vol, vol) - 0.5 * vol;
     vec3 rel = p - uCam;
     float dist = length(rel);
-    // widoczne tylko w stożku latarki
     float cone = smoothstep(0.7, 0.93, dot(rel / max(dist, 0.001), uForward));
     vAlpha = uOpacity * cone * smoothstep(0.6, 2.0, dist) * (1.0 - smoothstep(7.0, 12.0, dist))
       * (0.45 + 0.55 * fract(aSeed.w * 91.7 + uTime * 0.4 * (aSeed.w - 0.5)));
@@ -112,7 +105,7 @@ const dustVertex = /* glsl */ `
     gl_PointSize = clamp(0.028 * uPixels / max(-mv.z, 0.1), 1.5, 14.0);
   }`;
 
-const dustFragment = /* glsl */ `
+const dustFragment =  `
   varying float vAlpha;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
@@ -121,7 +114,6 @@ const dustFragment = /* glsl */ `
     gl_FragColor = vec4(vec3(0.78, 0.86, 0.9), a);
   }`;
 
-/** Warstwa obrazu na PC. XR i kamery monitoringu renderują bezpośrednio. */
 export class Atmosphere {
   enabled = localStorage.getItem('postprocessing') !== 'off';
   readonly composer: EffectComposer;
@@ -149,7 +141,6 @@ export class Atmosphere {
     this.composer.setPixelRatio(this.baseRatio);
     this.composer.addPass(new RenderPass(scene, camera));
 
-    // Bloom na 1/4 rozdzielczości — wystarcza do poświaty lamp, kosztuje ułamek.
     this.bloom = new UnrealBloomPass(
       new THREE.Vector2(innerWidth / 2, innerHeight / 2),
       settings.bloom,
@@ -159,7 +150,6 @@ export class Atmosphere {
     const setBloomSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (width: number, height: number) =>
       setBloomSize(Math.max(8, width >> 1), Math.max(8, height >> 1));
-    // Zabezpieczenie: pojedynczy piksel NaN/Inf nie może rozlać się bloomem na cały ekran.
     const highPass = this.bloom.materialHighPassFilter;
     highPass.fragmentShader = highPass.fragmentShader.replace(
       'vec4 texel = texture2D( tDiffuse, vUv );',
@@ -232,7 +222,6 @@ export class Atmosphere {
     return this.level;
   }
 
-  /** Skala rozdzielczości renderu sceny względem rozmiaru płótna. */
   get scale(): number {
     return qualityTiers[this.level].scale;
   }
@@ -247,7 +236,6 @@ export class Atmosphere {
     if (samplesChanged) this.applySamples(tier.msaa);
   }
 
-  /** RenderPass rysuje do bufora odczytu (rt2) — tylko on potrzebuje MSAA. */
   private get sceneTarget(): THREE.WebGLRenderTarget {
     return this.composer.renderTarget2;
   }
@@ -274,7 +262,6 @@ export class Atmosphere {
     uniforms.uTime.value = this.time;
     uniforms.uFlash.value = flash;
     uniforms.uPulse.value = Math.sin(this.time * 1.7);
-    // Dzień jest mniej ponury: słabsza winieta i ziarno.
     uniforms.uVignette.value = settings.vignette * (night ? 1 : 0.7);
     uniforms.uGrain.value = settings.grain * (night ? 1 : 0.8);
     void camera;
@@ -293,7 +280,6 @@ export class Atmosphere {
     try {
       localStorage.setItem('postprocessing', value ? 'on' : 'off');
     } catch {
-      /* tryb prywatny */
     }
   }
 }

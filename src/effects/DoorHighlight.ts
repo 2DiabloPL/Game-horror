@@ -4,7 +4,6 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 
 export type DoorGoal = 'classroom' | 'room12' | 'basement' | 'office' | 'lever' | 'exit' | null;
 
-/** Select the next door only when the current task actually requires one. */
 export function nextDoorGoal(run: SchoolRun, feet: THREE.Vector3, holdingWd: boolean): DoorGoal {
   const insideClassroom = feet.x >= 9 && feet.x <= 17 && feet.z >= -39.5 && feet.z <= -32;
   const insideOffice = feet.x > 31.7 && Math.hypot(feet.x - 33.83, feet.z - 14.29) < 3;

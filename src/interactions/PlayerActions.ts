@@ -7,7 +7,6 @@ import { isCable } from './CableConnection';
 
 const mountedFlashlightScale = 0.55;
 
-/** Interakcje gracza. Dzięki temu reżyser gry nie obsługuje szczegółów każdej dłoni. */
 export class PlayerActions {
   private gestures = [new StarterGesture(), new StarterGesture()];
   private grabOrigins = [new THREE.Vector3(), new THREE.Vector3()];

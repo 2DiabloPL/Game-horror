@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 
-/** Motion of the original Blender generator parts, in their authored axes. */
 export class GeneratorMotion {
   private readonly pistons: { object: THREE.Object3D; home: THREE.Vector3; stroke: THREE.Vector3; side: number }[] = [];
   private readonly flywheel?: THREE.Object3D;
@@ -15,7 +14,6 @@ export class GeneratorMotion {
       const object = world.scene.objects.get(`school:School Assets / Piston ${i}`);
       if (!object?.parent) continue;
       const origin = object.getWorldPosition(new THREE.Vector3());
-      // Blender local Z is local Y after the Blender-to-Three.js basis conversion.
       const direction = new THREE.Vector3(0, 1, 0).transformDirection(object.matrixWorld);
       const endpoint = object.parent.worldToLocal(origin.clone().addScaledVector(direction, .1));
       const start = object.parent.worldToLocal(origin.clone());

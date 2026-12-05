@@ -1,4 +1,3 @@
-﻿"""Blender's aud decodes MP3 locally; export subdued, seamless mono ambience."""
 import aud,numpy as np,wave,json,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -9,7 +8,6 @@ for cache_name,name,author,title,url,rms,peak in sources:
     source=ROOT/'tools/cache/school-recordings'/(cache_name+'.mp3')
     a=aud.Sound(str(source)).limit(10,70).resample(rate,3).data().mean(axis=1).astype(np.float64)
     assert len(a)>rate*55,'Recording excerpt too short'
-    # Remove microphone/ventilation rumble; keep the natural voice/chair texture.
     f=np.fft.rfftfreq(len(a),1/rate)
     eq=(1-np.exp(-(f/120)**4))*np.exp(-(f/4500)**6)
     a=np.fft.irfft(np.fft.rfft(a)*eq,len(a))

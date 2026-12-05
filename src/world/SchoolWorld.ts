@@ -3,7 +3,6 @@ import { SchoolItem, itemKinds, type ItemKind } from '../interactions/SchoolItem
 import type { SceneNode } from './SceneTypes';
 import type { LoadedScene } from './SceneLoader';
 
-/** Wygodne odwołania do oryginalnych obiektów, bez szukania ich po nazwie co klatkę. */
 export class SchoolWorld {
   readonly items: SchoolItem[];
   readonly solids: THREE.Mesh[];
@@ -71,17 +70,14 @@ export class SchoolWorld {
         visible: object.visible,
       });
     }
-    // Keep the car's entrance and exit route clear.
     for (const id of ['school:School Assets / barierka.004', 'school:School Assets / barierka.005']) {
       const barrier = scene.objects.get(id);
       if (barrier) { barrier.visible = false; this.rebase(barrier); }
     }
-    // The generator end of the supply lead is permanently connected.
     for (const item of this.items.filter((item) => item.kind === 'feed' && item.index === 0)) {
       item.object.visible = false;
       this.rebase(item.object);
     }
-    // Oryginalny rig i HUD Unity są zastąpione przez moduły przeglądarkowe.
     for (const field of ['Player', 'HUD', 'FadeScreen', 'PourStream'])
       this.ref(field).visible = false;
     this.ref('Ghost').visible = false;
@@ -110,7 +106,6 @@ export class SchoolWorld {
     this.excludeFlashlight(flashlight);
   }
 
-  /** Render the device normally, but keep it outside the flashlight's light layer. */
   excludeFlashlight(object: THREE.Object3D): void {
     object.traverse(part => {
       if (!(part instanceof THREE.Mesh) || part.userData.colliderOwner) return;
@@ -180,7 +175,6 @@ export class SchoolWorld {
     }
   }
 
-  /** Edytor zmienił pozycję obiektu — to jest teraz jego stan wyjściowy po resecie gry. */
   rebase(object: THREE.Object3D): void {
     this.initial.set(object, {
       position: object.position.clone(),

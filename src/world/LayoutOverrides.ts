@@ -1,6 +1,5 @@
 import type { CampusData, QuaternionData, VectorData } from './SceneTypes';
 
-/** Ręczne poprawki układu zapisane przez edytor. Wartości są lokalne względem rodzica węzła. */
 export interface LayoutEntry {
   name?: string;
   position: VectorData;
@@ -20,7 +19,6 @@ export function validLayout(data: unknown): data is LayoutOverrides {
   });
 }
 
-/** Zapamiętuje oryginał w `baseline` i nakłada poprawki; ponowne wywołanie jest bezpieczne. */
 export function applyLayout(data: CampusData, overrides: LayoutOverrides): void {
   for (const node of data.nodes) {
     node.baseline ??= {

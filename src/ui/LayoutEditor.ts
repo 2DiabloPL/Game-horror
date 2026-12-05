@@ -33,7 +33,6 @@ const HIDDEN_REFS = new Set([
 ]);
 const ZONES = new Set(['ExitZone', 'ClassExitZone', 'StairZone', 'EndZone', 'GeneratorRoom']);
 
-/** Edytor układu (F9): widok z góry, przeciąganie obiektów, zapis do layout-overrides.json. */
 export class LayoutEditor {
   active = false;
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40);
@@ -85,7 +84,6 @@ export class LayoutEditor {
     void fetchLayout().then((layout) => (this.layout = layout));
   }
 
-  // ---------- zestaw edytowalnych obiektów ----------
   private buildItems(): void {
     const world = this.game.world;
     const data = world.scene.data;
@@ -150,7 +148,6 @@ export class LayoutEditor {
     return texture;
   }
 
-  // ---------- panel ----------
   private button(text: string, action: () => void): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
@@ -270,7 +267,6 @@ export class LayoutEditor {
     this.info.append(visible, reset, warp);
   }
 
-  // ---------- włączanie ----------
   toggle(): void {
     this.active = !this.active;
     this.panel.classList.toggle('hidden', !this.active);
@@ -310,7 +306,6 @@ export class LayoutEditor {
     });
   }
 
-  // ---------- klatka ----------
   update(dt: number): void {
     if (!this.active) return;
     const speed = this.view * 0.9 * dt;
@@ -374,7 +369,6 @@ export class LayoutEditor {
     }
   }
 
-  // ---------- wskaźnik ----------
   private worldAt(event: { clientX: number; clientY: number }): THREE.Vector2 {
     const r = this.canvas.getBoundingClientRect();
     const nx = ((event.clientX - r.left) / r.width) * 2 - 1;
@@ -399,7 +393,6 @@ export class LayoutEditor {
         at.y < b.min.z - slack || at.y > b.max.z + slack
       )
         continue;
-      // Strefy są duże — mniejsze obiekty w ich wnętrzu wygrywają.
       const area = (b.max.x - b.min.x + 0.2) * (b.max.z - b.min.z + 0.2);
       if (area < bestArea) {
         best = item;
@@ -515,7 +508,6 @@ export class LayoutEditor {
       this.setVisible(item, false);
   }
 
-  // ---------- zmiany ----------
   private select(item: Editable | null, focus: boolean): void {
     this.selected = item;
     if (item && focus) {

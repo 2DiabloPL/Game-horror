@@ -3,7 +3,6 @@ import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
 import type { SchoolAudio } from '../effects/SchoolAudio';
 
-/** Fit a 4:3 UI within the display, accounting for the terminal's nonuniform scale. */
 export function terminalScreenLayout(terminal: THREE.Object3D, display: THREE.Object3D) {
   const scale = terminal.getWorldScale(new THREE.Vector3());
   const width = Math.abs(display.scale.x) * .97;

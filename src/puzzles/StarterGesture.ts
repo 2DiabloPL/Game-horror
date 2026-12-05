@@ -1,5 +1,4 @@
-﻿/** Szarpak mierzymy w lokalnym układzie rigu, żeby obrót gracza nie uruchamiał silnika. */
-export class StarterGesture {
+﻿export class StarterGesture {
   extension = 0;
   private previous = 0;
   private armed = true;

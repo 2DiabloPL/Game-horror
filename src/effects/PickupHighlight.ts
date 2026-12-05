@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { SchoolWorld } from '../world/SchoolWorld';
 import type { SchoolRun } from '../game/SchoolRun';
 
-/** Outlines of the two items on the teacher's desk while they can be collected. */
 export class PickupHighlight {
   private entries: { kind: 'flashlight' | 'radio'; source: THREE.Mesh; line: THREE.LineSegments }[] = [];
   constructor(private world: SchoolWorld, scene: THREE.Scene) {
