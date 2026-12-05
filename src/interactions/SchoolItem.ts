@@ -72,7 +72,7 @@ export class SchoolItem {
       fuelHose: 'Rura paliwowa',
       fuelSource: 'Fuel Output · zbiornik',
       cap: 'Korek',
-      monitor: 'Monitoring · następna kamera',
+      monitor: 'Monitoring',
       radio: this.object.userData.mounted ? 'Powtórz komunikat' : 'Weź krótkofalówkę',
     };
     return names[this.kind] ?? this.prompt;

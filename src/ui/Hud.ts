@@ -58,7 +58,7 @@ export class Hud {
       const label = started ? 'Wznów — PC' : 'Graj — PC';
       if (this.playLabel.textContent !== label) {
         this.playLabel.textContent = label;
-        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC i VR';
+        this.context.textContent = started ? 'Gra wstrzymana' : 'Horror na PC';
       }
       this.reset.classList.toggle('hidden', !started);
       if (justOpened) this.play.focus({ preventScroll: true });

@@ -118,7 +118,7 @@ export class SchoolPhone {
     ctx.fillRect(24, 950, 512, 82);
     ctx.fillStyle = '#e8ecde';
     ctx.font = 'bold 32px Segoe UI, sans-serif';
-    ctx.fillText('Kamery dostępne w nocy', 46, 1002);
+    ctx.fillText('Plan lekcji', 46, 1002);
     ctx.fillStyle = '#101b19';
     ctx.fillRect(210, 1054, 140, 5);
     const texture = new THREE.CanvasTexture(canvas);

@@ -248,9 +248,7 @@ export class PlayerActions {
             !this.game.grabs.held[hand] && aim.visible && this.game.phone.aimsAt(aim),
         )
       )
-        return this.game.run.phase === 'morning' ? 'Telefon — plan lekcji' : this.game.phone.viewingCameras
-          ? 'Telefon · spust — następny widok'
-          : 'Telefon · spust — otwórz kamery';
+        return 'Telefon — plan lekcji';
       const item =
         this.game.interaction.near(this.game.vr.grips[1]) ??
         this.game.interaction.near(this.game.vr.grips[0]) ??
@@ -264,9 +262,7 @@ export class PlayerActions {
     }
     const held = this.game.grabs.held[2];
     if (held?.kind === 'phone')
-      return this.game.run.phase === 'morning' ? 'TELEFON — plan lekcji • T / Q / PPM — schowaj' : this.game.phone.viewingCameras
-        ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
-        : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
+      return 'TELEFON — plan lekcji • T / Q / PPM — schowaj';
     if (held?.kind === 'wd09') return 'WD-09 · celuj w koło i kliknij LPM · Q — odłóż';
     if (held?.kind === 'starter') return 'DŹWIGNIA • LPM — obróć • PPM — puść';
     if (isCable(held))
