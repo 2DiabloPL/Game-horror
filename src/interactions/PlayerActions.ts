@@ -50,7 +50,7 @@ export class PlayerActions {
     if (item.kind === 'flashlight') return this.game.run.phase !== 'morning';
     return (
       this.game.run.phase === 'generator' &&
-      ['fuelHose', 'wire', 'feed', 'starter'].includes(item.kind)
+      ['fuelHose', 'wire', 'feed'].includes(item.kind)
     );
   }
 
@@ -76,6 +76,10 @@ export class PlayerActions {
             this.game.interaction.aim(source));
     if (!item) return;
     if (item.kind === 'fuelSource') item = this.game.world.item('fuelHose');
+    if (item.kind === 'flashlight' && hand === 0) {
+      this.game.notify('Chwyć latarkę prawą ręką.');
+      return;
+    }
     if (hand === 2 && item.kind === 'phone') {
       this.takePhone(hand);
       return;
@@ -88,7 +92,7 @@ export class PlayerActions {
           this.game.vr.grips[hand].getWorldPosition(new THREE.Vector3()),
         ) > 0.2
       ) {
-        this.game.notify('Podejdź i chwyć szarpak dłonią z bliska.');
+        this.game.notify('Podejdź i chwyć dźwignię dłonią z bliska.');
         return;
       }
       const wasMounted = item.object.userData.mounted === true;
@@ -150,7 +154,7 @@ export class PlayerActions {
     this.game.grabs.release(hand);
     if (item.kind === 'flashlight' && this.game.run.flashlightTaken) {
       this.game.player.camera.attach(item.object);
-      item.object.position.set(-0.26, -0.1, -0.48);
+      item.object.position.set(0.18, -0.16, -0.28);
       this.flashlightScale ??= item.object.scale.clone();
       item.object.scale.copy(this.flashlightScale).multiplyScalar(mountedFlashlightScale);
       const beamDirection = new THREE.Vector3(0, 0, -4)
@@ -255,7 +259,7 @@ export class PlayerActions {
       return this.game.phone.viewingCameras
         ? 'KAMERY · LPM — następny widok · T / Q / PPM — schowaj'
         : 'TELEFON · LPM — otwórz kamery · T / Q / PPM — schowaj';
-    if (held?.kind === 'starter') return 'SZARPAK · LPM — pociągnij · PPM — puść';
+    if (held?.kind === 'starter') return 'DŹWIGNIA • LPM — obróć • PPM — puść';
     if (isCable(held))
       return held.kind === 'fuelHose'
         ? 'RURA · celuj w Fuel Input i kliknij LPM · Q — odłóż'

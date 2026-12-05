@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import type { SchoolRun } from '../game/SchoolRun';
 import type { SchoolWorld } from '../world/SchoolWorld';
+import { atmosphere } from './AtmosphereConfig';
 
 export class SchoolLights {
   private ambient = new THREE.AmbientLight('#ffffff', 1.4);
@@ -19,6 +20,7 @@ export class SchoolLights {
   private night = false;
   private stormAt = 18;
   private lightningUntil = 0;
+  private readonly beamTarget = new THREE.Vector3();
   forcedDarkUntil = 0;
   flashlightOn = true;
 
@@ -27,6 +29,8 @@ export class SchoolLights {
     private scene: THREE.Scene,
   ) {
     scene.add(this.ambient);
+    this.ambient.layers.enable(4);
+    for (const light of world.scene.lights.values()) light.layers.enable(4);
     this.building = world
       .refs('BuildingLights')
       .map((object) => world.scene.lights.get(String(object.userData.sourceId))!)
@@ -38,6 +42,10 @@ export class SchoolLights {
       .filter(Boolean);
     world.ref('Torch').visible = false;
     scene.add(this.torch, this.torch.target);
+    this.torch.castShadow = true;
+    this.torch.shadow.mapSize.set(512, 512);
+    this.torch.shadow.radius = 3;
+    this.torch.shadow.bias = -0.0003;
     const positions = new Float32Array(700 * 3);
     for (let i = 0; i < 700; i++) {
       positions[i * 3] = Math.random() * 34 - 17;
@@ -80,8 +88,9 @@ export class SchoolLights {
     this.torch.visible =
       run.flashlightTaken && this.flashlightOn && elapsed >= this.forcedDarkUntil;
     if (this.torch.visible) {
-      this.torch.position.copy(head);
-      this.torch.target.position.set(0, 0, -15).applyMatrix4(view);
+      this.torch.position.lerp(head, 1 - Math.exp(-dt / atmosphere.flashlightLag));
+      this.beamTarget.set(0, 0, -15).applyMatrix4(view);
+      this.torch.target.position.lerp(this.beamTarget, 1 - Math.exp(-dt / atmosphere.flashlightLag));
     }
     this.torch.intensity =
       run.phase === 'generator' && Math.sin(elapsed * 37) > 0.98 ? 3 : 20;
@@ -102,6 +111,9 @@ export class SchoolLights {
         let y = position.getY(i) - dt * 7;
         if (y < 0) y += 12;
         position.setY(i, y);
+        let x = position.getX(i) + dt * atmosphere.wind * 2;
+        if (x > 17) x -= 34;
+        position.setX(i, x);
       }
       position.needsUpdate = true;
     }
@@ -120,7 +132,10 @@ export class SchoolLights {
       : [];
     for (const light of this.building) {
       light.visible = nearest.includes(light);
-      light.intensity = this.buildingIntensity.get(light)!;
+      const base = this.buildingIntensity.get(light)!;
+      const seed = light.id * 17.11;
+      light.intensity = base * (1 - atmosphere.lampFlicker *
+        Math.max(0, Math.sin(seed + position.x * .01 + performance.now() * .004) * Math.sin(seed * 2 + performance.now() * .017)));
     }
   }
 

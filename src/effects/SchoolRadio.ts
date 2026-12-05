@@ -50,6 +50,7 @@ export class SchoolRadio {
     radio.rotation.y = Math.PI;
     radio.visible = false;
     this.item = world.addItem('radio', radio, body);
+    world.excludeFlashlight(radio);
   }
 
   get subtitle() {

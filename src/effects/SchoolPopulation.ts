@@ -46,6 +46,44 @@ export class SchoolPopulation {
     });
     this.body = all.find((person) => person.object === bodyObject)!;
     this.people = all.filter((person) => person !== this.body);
+    const chairs = [...world.scene.objects.values()]
+      .filter(object => object.name.startsWith('School Assets / Student Chair.') ||
+        object.name.startsWith('School Assets / Chair Body.'))
+      .map(object => object.getWorldPosition(new THREE.Vector3()));
+    const occupied = new Set<number>();
+    const seat = (person: Person): void => {
+      let chosen = -1;
+      let distance = 6 * 6;
+      chairs.forEach((chair, index) => {
+        if (occupied.has(index) || Math.abs(chair.y - person.home.y) > 1) return;
+        const d = (chair.x - person.home.x) ** 2 + (chair.z - person.home.z) ** 2;
+        if (d < distance) { chosen = index; distance = d; }
+      });
+      if (chosen < 0) return;
+      occupied.add(chosen);
+      person.home.x = chairs[chosen].x;
+      person.home.z = chairs[chosen].z;
+      person.object.position.copy(person.home);
+      world.rebase(person.object);
+    };
+    // Reserve the player's chair before assigning the other seated characters.
+    const playerChair = chairs.find(chair => Math.abs(chair.x - 11.991) < .02 &&
+      Math.abs(chair.z + 36.329) < .02);
+    if (playerChair) {
+      occupied.add(chairs.indexOf(playerChair));
+      for (const field of ['SeatAnchor', 'SeatedBody']) {
+        const object = world.ref(field);
+        object.position.x = playerChair.x;
+        object.position.z = playerChair.z;
+        world.rebase(object);
+      }
+      this.body.home.copy(world.ref('SeatedBody').position);
+      const marker = world.item('seat').object;
+      world.scene.root.attach(marker);
+      marker.position.set(playerChair.x, playerChair.y + .18, playerChair.z);
+      world.rebase(marker);
+    }
+    for (const person of this.people) if (!person.patrol && person.role === 'Seated') seat(person);
     this.body.object.traverse((object) => {
       if (object.name.toLowerCase() === 'head') object.scale.setScalar(0.0001);
     });

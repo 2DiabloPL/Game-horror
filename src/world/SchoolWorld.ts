@@ -17,6 +17,7 @@ export class SchoolWorld {
   private slidingDoors: {
     carrier: THREE.Object3D;
     pivot: THREE.Object3D;
+    slideObject: THREE.Object3D;
     settings: NonNullable<SceneNode['slidingDoor']>;
     time: number;
   }[] = [];
@@ -34,6 +35,21 @@ export class SchoolWorld {
   >();
 
   constructor(readonly scene: LoadedScene) {
+    const lever = this.ref('Starter');
+    const body = scene.objects.get(scene.data.nodes.find(node =>
+      node.name === 'School Assets / Generator Body')?.id ?? '') ?? this.ref('GeneratorBody');
+    const housing = body.children.find(child => child instanceof THREE.Mesh && !child.userData.colliderOwner) ?? body;
+    const bodyBounds = new THREE.Box3().setFromObject(housing);
+    scene.root.attach(lever);
+    lever.scale.multiplyScalar(7);
+    lever.updateWorldMatrix(true, true);
+    const leverCenter = new THREE.Box3().setFromObject(lever).getCenter(new THREE.Vector3());
+    lever.position.add(new THREE.Vector3(
+      bodyBounds.getCenter(new THREE.Vector3()).x + 0.25,
+      bodyBounds.max.y + 0.06,
+      bodyBounds.max.z + 0.08,
+    ).sub(leverCenter));
+    lever.updateWorldMatrix(true, true);
     this.items = scene.data.items.map((data) => new SchoolItem(this.get(data.id), data));
     this.solids = scene.colliders;
     for (const node of scene.data.nodes) {
@@ -41,6 +57,7 @@ export class SchoolWorld {
         this.slidingDoors.push({
           carrier: this.get(node.id),
           pivot: this.get(node.slidingDoor.pivot),
+          slideObject: this.get(node.slidingDoor.slideObject ?? node.id),
           settings: node.slidingDoor,
           time: 0,
         });
@@ -78,6 +95,14 @@ export class SchoolWorld {
             mesh.visible = false;
     }
     flashlight.visible = false;
+    this.excludeFlashlight(flashlight);
+  }
+
+  /** Render the device normally, but keep it outside the flashlight's light layer. */
+  excludeFlashlight(object: THREE.Object3D): void {
+    object.traverse(part => {
+      if (part instanceof THREE.Mesh && !part.userData.colliderOwner) part.layers.set(4);
+    });
   }
 
   get hasAuthoredExit(): boolean {
@@ -86,7 +111,7 @@ export class SchoolWorld {
 
   updateSwingDoors(position: THREE.Vector3, dt: number, exitOpen: boolean): void {
     for (const door of this.slidingDoors) {
-      const { carrier, pivot, settings } = door;
+      const { carrier, pivot, slideObject, settings } = door;
       const [x, y, z] = settings.approach;
       const near =
         Math.abs(position.y - y) < 2.8 &&
@@ -99,8 +124,8 @@ export class SchoolWorld {
         settings.slideDuration,
         duration,
       );
-      carrier.position
-        .copy(this.initial.get(carrier)!.position)
+      slideObject.position
+        .copy(this.initial.get(slideObject)!.position)
         .addScaledVector(new THREE.Vector3(...settings.translation), slide);
       pivot.quaternion
         .copy(this.initial.get(pivot)!.rotation)

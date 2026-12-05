@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PlayerMovement } from './PlayerMovement';
 import type { SchoolWorld } from '../world/SchoolWorld';
+import { atmosphere } from '../effects/AtmosphereConfig';
 
 export class PlayerRig {
   readonly standingEyeHeight = 1.5;
@@ -10,6 +11,11 @@ export class PlayerRig {
   seated = false;
   private startPosition: THREE.Vector3;
   private startRotation: THREE.Quaternion;
+  private gait = 0;
+  private cameraDrift = new THREE.Vector3();
+  private lastGroundY = 0;
+  private landing = 0;
+  private falling = false;
 
   constructor(
     private world: SchoolWorld,
@@ -19,6 +25,7 @@ export class PlayerRig {
     this.startPosition = world.ref('Player').getWorldPosition(new THREE.Vector3());
     this.startRotation = world.ref('Player').getWorldQuaternion(new THREE.Quaternion());
     this.root.add(this.camera);
+    this.camera.layers.enable(4);
     scene.add(this.root);
     this.reset();
   }
@@ -41,6 +48,24 @@ export class PlayerRig {
     direction.multiplyScalar(xr ? 1.7 : 3.6 * (sprint ? 3 : 1));
     this.movement.move(direction, dt, this.headOffset(xr));
     this.root.position.copy(this.movement.position);
+    if (!xr) {
+      const moving = Math.hypot(x, y) > 0.1;
+      if (moving) this.gait += dt * (sprint ? 15 : 10);
+      const base = this.standingEyeHeight;
+      const bob = moving ? Math.sin(this.gait) * (sprint ? atmosphere.bobSprint : atmosphere.bobWalk) : 0;
+      if (this.root.position.y < this.lastGroundY - .003) this.falling = true;
+      else if (this.falling && this.root.position.y >= this.lastGroundY - .003) {
+        this.landing = atmosphere.landing;
+        this.falling = false;
+      }
+      this.lastGroundY = this.root.position.y;
+      this.landing *= Math.exp(-dt * 13);
+      this.cameraDrift.x = THREE.MathUtils.damp(this.cameraDrift.x, moving ? x * atmosphere.sway : 0, 7, dt);
+      this.cameraDrift.z = THREE.MathUtils.damp(this.cameraDrift.z, moving ? -atmosphere.sway : 0, 7, dt);
+      this.camera.position.set(this.cameraDrift.x, base + bob + Math.sin(this.gait * .18) * atmosphere.breathing - this.landing, this.cameraDrift.z);
+      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 68 + (sprint && moving ? atmosphere.sprintFov : 0), 5, dt);
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   jump(xr: boolean): void {
@@ -131,6 +156,12 @@ export class PlayerRig {
     this.root.position.copy(this.startPosition);
     this.root.quaternion.identity();
     this.camera.position.set(0, xr ? 0 : this.standingEyeHeight, 0);
+    this.camera.fov = 68;
+    this.camera.updateProjectionMatrix();
+    this.cameraDrift.set(0, 0, 0);
+    this.gait = 0;
+    this.falling = false;
+    this.lastGroundY = this.root.position.y;
     if (xr) {
       this.root.quaternion.copy(this.startRotation);
       this.camera.quaternion.identity();

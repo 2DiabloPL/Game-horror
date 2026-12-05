@@ -25,6 +25,7 @@ export interface MaterialData {
 export interface SceneNode {
   slidingDoor?: {
     pivot: string;
+    slideObject?: string;
     translation: VectorData;
     approach: VectorData;
     angle: number;
@@ -114,6 +115,7 @@ export interface CampusData {
       glb: string;
       floors: number[];
       appliedAnnotationIds?: string[];
+      stepProxy?: boolean;
     };
   };
 }
