@@ -62,6 +62,7 @@ export class SchoolGame {
     this.avatar = new PlayerAvatar(world, scene, this.player);
     this.audio = new SchoolAudio(world, scene, this.player.camera);
     this.monitoring = new SchoolMonitoring(world, scene, renderer);
+    world.item('monitor').object.visible = false;
     this.radio = new SchoolRadio(world, this.audio);
     this.lights = new SchoolLights(world, scene);
     this.population = new SchoolPopulation(world);
@@ -217,6 +218,9 @@ export class SchoolGame {
       case 'terminal':
         this.terminal.submit(this.elapsed);
         break;
+      case 'starter':
+        this.generator.pull(2, 0.4, 2, this.elapsed);
+        break;
       case 'monitor':
         this.monitoring.cycle();
         break;
@@ -300,6 +304,7 @@ export class SchoolGame {
     );
     this.generator.update(this.elapsed, running ? dt : 0);
     const view = this.vr.active ? this.renderer.xr.getCamera() : this.player.camera;
+    if (this.vr.active) view.layers.enable(4);
     if (this.vr.active) this.head.setFromMatrixPosition(view.matrixWorld);
     else this.player.camera.getWorldPosition(this.head);
     this.avatar.update(running ? dt : 0, this.head, view.matrixWorld);

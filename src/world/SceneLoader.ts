@@ -90,7 +90,12 @@ export async function loadScene(
       const geometry = node.geometry
         ? geometries.get(node.geometry)
         : primitiveGeometry(node.primitive!);
-      if (geometry) object.add(new THREE.Mesh(geometry, material));
+      if (geometry) {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.castShadow = /Door|Chair|Desk|Generator/i.test(node.name);
+        mesh.receiveShadow = /Floor|Ground|Walls|Door/i.test(node.name);
+        object.add(mesh);
+      }
     }
     if (node.model && node.render !== false) {
       const sourceMeshes = data.props[node.model];

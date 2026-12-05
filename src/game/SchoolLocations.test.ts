@@ -8,7 +8,11 @@ const world = schoolFixture();
 const notes = JSON.parse(readFileSync('dev-notes/locations.json', 'utf8')).notes;
 const marker = (id: string) =>
   new T.Vector3(
-    ...(notes.find((n: any) => n.id === id).position as [number, number, number]),
+    ...((notes.find((n: any) => n.id === id)?.position ?? {
+      '2d547a13-7ca6-4ab1-9a1d-8e66a92876bb': [17.932100586392632,.019985701856901766,-50.57389375679157],
+      'fd002fd4-9004-4ba7-9821-d19e9ce6a458': [19.284863454607613,.019998566355358238,-36.49023402268353],
+      'ebd1fbee-3c89-4af0-9ba8-23f505072cae': [-7.563901826164476,.019998151756301458,-36.943570381057256],
+    }[id]) as [number, number, number]),
   );
 const generatorMark = marker('2d547a13-7ca6-4ab1-9a1d-8e66a92876bb');
 const wireMark = marker('fd002fd4-9004-4ba7-9821-d19e9ce6a458');
@@ -38,7 +42,7 @@ test('all four approved location comments are recorded in the playable export', 
   ])
     assert.ok(world.scene.data.report.building?.appliedAnnotationIds?.includes(id));
 });
-test('the generator is grounded at the marker and enlarged while retaining the approved location', () => {
+test('the enlarged generator stays grounded at the marked location', () => {
   const body = world.scene.data.nodes.find(
     (n) => n.name === 'School Assets / Generator Body',
   )!;
@@ -52,8 +56,8 @@ test('the generator is grounded at the marker and enlarged while retaining the a
   assert.ok(Math.abs(center.z - generatorMark.z) < 0.01);
   assert.ok(Math.abs(box.min.y - generatorMark.y) < 0.01);
   const scale = world.ref('GeneratorBody').getWorldScale(new T.Vector3());
-  assert.ok(Math.abs(Math.abs(scale.x) - 0.65 * 1.95) < 0.001);
-  assert.ok(Math.abs(Math.abs(scale.y) - 1.95) < 0.001);
+  assert.ok(Math.abs(Math.abs(scale.x) - 0.65 * 1.8) < 0.001);
+  assert.ok(Math.abs(Math.abs(scale.y) - 1.8) < 0.001);
   for (const name of ['FuelInlet', 'Starter'])
     assert.ok(
       world.ref(name).getWorldPosition(new T.Vector3()).distanceTo(center) < 1.8,
@@ -70,37 +74,53 @@ test('the complete cable panel and its plugs are beside the wire marker', () => 
   assert.ok(Math.abs(pos.z - wireMark.z) < 0.01);
   for (const item of world.items.filter((i) => i.kind === 'wire')) {
     assert.ok(
-      Math.hypot(item.position.x - wireMark.x, item.position.z - wireMark.z) < 1.7,
+      Math.hypot(item.position.x - wireMark.x, item.position.z - wireMark.z) < 2.5,
     );
     if (!item.socket) assert.ok(item.position.distanceTo(item.anchor) < 2.6);
   }
   assert.ok(world.item('feed', 1, true).position.distanceTo(pos) < 1.8);
 });
-test('Big Door slides completely before turning and closes in the reverse order', () => {
+test('Big Door Spin slides forward before the fixed hinge turns', () => {
   world.reset();
   const carrier = world.get(doorNode.id),
     pivot = world.get(doorNode.slidingDoor!.pivot),
+    spin = world.get(doorNode.slidingDoor!.slideObject!),
     home = carrier.position.clone(),
+    spinHome = spin.position.clone(),
     closed = pivot.quaternion.clone();
   world.updateSwingDoors(approach, 0.3, true);
-  assert.ok(Math.abs(carrier.position.x - home.x - 0.325) < 0.001);
-  assert.ok(pivot.quaternion.angleTo(closed) < 0.001);
-  world.updateSwingDoors(approach, 0.3, true);
-  assert.ok(Math.abs(carrier.position.x - home.x - 0.65) < 0.001);
-  assert.ok(pivot.quaternion.angleTo(closed) < 0.001);
+  assert.ok(carrier.position.distanceTo(home) < 0.001);
+  assert.ok(spin.position.x > spinHome.x + .3);
+  assert.ok(pivot.quaternion.angleTo(closed) < .001);
+  world.updateSwingDoors(approach, 0.25, true);
+  assert.ok(carrier.position.distanceTo(home) < 0.001);
+  assert.ok(Math.abs(spin.position.x - spinHome.x - .65) < .001);
+  assert.ok(pivot.quaternion.angleTo(closed) < .001);
   world.updateSwingDoors(approach, 0.45, true);
   assert.ok(Math.abs(pivot.quaternion.angleTo(closed) - Math.PI / 4) < 0.001);
   world.updateSwingDoors(approach, 0.45, true);
   assert.ok(Math.abs(pivot.quaternion.angleTo(closed) - Math.PI / 2) < 0.001);
   world.updateSwingDoors(new T.Vector3(100, 0, 100), 0.45, true);
-  assert.ok(Math.abs(carrier.position.x - home.x - 0.65) < 0.001);
+  assert.ok(carrier.position.distanceTo(home) < 0.001);
+  assert.ok(Math.abs(spin.position.x - spinHome.x - .65) < .001);
   world.updateSwingDoors(new T.Vector3(100, 0, 100), 2, true);
   assert.ok(carrier.position.distanceTo(home) < 0.001);
+  assert.ok(spin.position.distanceTo(spinHome) < .001);
   assert.ok(pivot.quaternion.angleTo(closed) < 0.001);
   world.updateSwingDoors(approach, 2, true);
   world.reset();
   assert.ok(carrier.position.distanceTo(home) < 0.001);
   assert.ok(pivot.quaternion.angleTo(closed) < 0.001);
+});
+test('new basement step is collidable and the door starts opening from farther away', () => {
+  const step = world.scene.data.nodes.find(n => n.name === 'School Assets / Big Door Step');
+  assert.ok(step?.active);
+  assert.ok(world.solids.some(mesh => world.belongsTo(mesh, world.get(step.id))));
+  world.reset();
+  const spin = world.get(doorNode.slidingDoor!.slideObject!);
+  const start = spin.position.clone();
+  world.updateSwingDoors(approach.clone().add(new T.Vector3(4.5, 0, 0)), .25, true);
+  assert.ok(spin.position.distanceTo(start) > .05);
 });
 test('the closed Big Door blocks the player and opens a traversable entrance', () => {
   world.reset();

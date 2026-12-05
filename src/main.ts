@@ -5,6 +5,7 @@ import { SchoolWorld } from './world/SchoolWorld';
 import { SchoolGame } from './game/SchoolGame';
 import { DevNotes } from './ui/DevNotes';
 import { LayoutEditor } from './ui/LayoutEditor';
+import { Atmosphere } from './effects/Atmosphere';
 
 async function start(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -13,6 +14,8 @@ async function start(): Promise<void> {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.xr.enabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const loaded = await loadScene((message) => {
     document.getElementById('loading')!.textContent = message;
@@ -20,6 +23,17 @@ async function start(): Promise<void> {
   scene.add(loaded.root);
   const world = new SchoolWorld(loaded);
   const game = new SchoolGame(world, scene, renderer, canvas);
+  const atmosphere = new Atmosphere(renderer, scene, game.player.camera);
+  const effectsToggle = document.getElementById('postprocessing') as HTMLButtonElement;
+  const updateEffectsLabel = () => {
+    effectsToggle.textContent = `Postprocessing: ${atmosphere.enabled ? 'ON' : 'OFF'}`;
+    effectsToggle.setAttribute('aria-pressed', String(atmosphere.enabled));
+  };
+  effectsToggle.addEventListener('click', () => {
+    atmosphere.setEnabled(!atmosphere.enabled);
+    updateEffectsLabel();
+  });
+  updateEffectsLabel();
   const menuCamera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.05, 80);
   menuCamera.position.set(48, 10, 20);
   menuCamera.lookAt(15, 5, 0);
@@ -40,10 +54,11 @@ async function start(): Promise<void> {
     editor?.update(dt);
     if (!editor?.active) game.renderMonitoring();
     const openingMenu = !game.running && game.elapsed === 0;
-    renderer.render(
-      scene,
-      editor?.active ? editor.camera : openingMenu ? menuCamera : game.player.camera,
-    );
+    atmosphere.update(dt, game.player.camera, game.lights.flashlightOn && game.run.flashlightTaken,
+      game.run.phase !== 'morning', game.run.powered);
+    if (atmosphere.enabled && !game.vr.active && !editor?.active && !openingMenu)
+      atmosphere.render(dt);
+    else renderer.render(scene, editor?.active ? editor.camera : openingMenu ? menuCamera : game.player.camera);
     frames++;
   });
   window.addEventListener('resize', () => {
@@ -51,6 +66,7 @@ async function start(): Promise<void> {
     game.player.camera.updateProjectionMatrix();
     updateMenuCamera();
     renderer.setSize(innerWidth, innerHeight);
+    atmosphere.resize(innerWidth, innerHeight);
   });
   // Tylko odczyt: test nie może ustawić fazy gry ani zaliczyć zagadki za gracza.
   Object.defineProperty(window, 'campusDiagnostics', {

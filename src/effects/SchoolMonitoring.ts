@@ -176,7 +176,6 @@ export class SchoolMonitoring {
   ): void {
     this.monitor.getWorldPosition(this.position);
     const requested = new Set<number>();
-    if (viewer.distanceToSquared(this.position) <= 16) requested.add(this.selected);
     if (phoneChannel !== null) requested.add(phoneChannel);
     const due = [...requested].filter(
       (index) => this.streams[index] && elapsed >= this.streams[index].nextFrame,

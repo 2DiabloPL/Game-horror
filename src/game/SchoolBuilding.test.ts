@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { schoolFixture } from './SchoolFixture';
 import { PlayerMovement } from '../player/PlayerMovement';
+import { SchoolPopulation } from '../effects/SchoolPopulation';
 import { readFileSync } from 'node:fs';
 const world = schoolFixture();
 test('new school retains every task reference and all interaction hitboxes', () => {
@@ -17,7 +18,7 @@ test('new school retains every task reference and all interaction hitboxes', () 
     'MonitoringScreen',
   ])
     assert.ok(world.ref(field), field);
-  assert.equal(world.scene.data.report.building?.source, 'School Assets 6.blend');
+  assert.equal(world.scene.data.report.building?.source, 'School Assets.blend');
   assert.ok(
     world.zoneContains(
       'GeneratorRoom',
@@ -84,14 +85,73 @@ test('authored basement staircase allows descending and returning', () => {
     [23.8, 3.33575, -37],
   ]);
 });
-test('task routes through the imported rooms remain traversable', () => {
-  const routes = JSON.parse(readFileSync('src/game/fixtures/school-routes.json', 'utf8'));
-  for (const [name, route] of Object.entries(routes)) {
-    const points = route as number[][];
-    const m = new PlayerMovement(world);
-    m.place(new T.Vector3(...(points[0] as [number, number, number])));
-    walk(m, points);
+test('ordinary doors stay closed when the player approaches', () => {
+  const door = world.scene.data.nodes.find(n => n.name === 'Wooden Door.009 hinge');
+  assert.ok(door);
+  const hinge = world.get(door.id);
+  const closed = hinge.quaternion.clone();
+  for (let i = 0; i < 80; i++) world.updateSwingDoors(hinge.getWorldPosition(new T.Vector3()), .016, true);
+  assert.ok(hinge.quaternion.angleTo(closed) < .001);
+});
+test('every seated character and the seat marker are aligned with a chair', () => {
+  const local = schoolFixture();
+  local.scene.characters = local.scene.data.nodes.filter(node => node.actor).map(node => ({
+    node, object: local.get(node.id), clips: [],
+  }));
+  new SchoolPopulation(local);
+  const seats = [...local.scene.objects.values()].filter(object =>
+    object.name.startsWith('School Assets / Student Chair.') ||
+    object.name.startsWith('School Assets / Chair Body.'));
+  for (const person of local.scene.characters.filter(person => person.node.actor?.role === 'Seated')) {
+    const position = person.object.getWorldPosition(new T.Vector3());
+    assert.ok(seats.some(seat => {
+      const chair = seat.getWorldPosition(new T.Vector3());
+      return Math.hypot(position.x-chair.x, position.z-chair.z) < .05 && Math.abs(position.y-chair.y) < .65;
+    }), person.node.name);
   }
+  const marker = local.item('seat').position;
+  const anchor = local.ref('SeatAnchor').getWorldPosition(new T.Vector3());
+  assert.ok(Math.hypot(marker.x-anchor.x, marker.z-anchor.z) < .05);
+});
+test('task routes through Important Doors remain traversable', () => {
+  const routes = JSON.parse(readFileSync('src/game/fixtures/school-routes.json', 'utf8'));
+  for (const route of Object.values(routes) as number[][][]) {
+    const m = new PlayerMovement(world);
+    m.place(new T.Vector3(...(route[0] as [number, number, number])));
+    walk(m, route);
+  }
+});
+test('all eleven Important Doors open when approached, while Doors stay fixed', () => {
+  world.reset();
+  const important = world.scene.data.nodes.filter(n => n.classroomDoor);
+  assert.equal(important.length, 11);
+  for (const node of important) {
+    const hinge = world.get(node.id);
+    const closed = hinge.quaternion.clone();
+    const position = hinge.getWorldPosition(new T.Vector3());
+    for (let i = 0; i < 80; i++) world.updateSwingDoors(position, .016, true);
+    assert.ok(hinge.quaternion.angleTo(closed) > .5, node.name);
+    world.reset();
+  }
+  for (const [a, b] of [['001','002'],['032','033'],['078','079'],['080','081']]) {
+    const leaves = [a,b].map(suffix => world.get(world.scene.data.nodes.find(n => n.name === `School Assets / Wooden Door.${suffix}`)!.id));
+    const before = leaves.map(leaf => new T.Box3().setFromObject(leaf).getCenter(new T.Vector3()).z);
+    const hinge = leaves[0].parent!;
+    for (let i = 0; i < 80; i++) world.updateSwingDoors(hinge.getWorldPosition(new T.Vector3()), .016, true);
+    const shifts = leaves.map((leaf,i) => new T.Box3().setFromObject(leaf).getCenter(new T.Vector3()).z - before[i]);
+    assert.ok(shifts[0] * shifts[1] > .01, `${a}/${b}: ${shifts}`);
+    world.reset();
+  }
+});
+test('both entrance leaves swing to the same side', () => {
+  world.reset();
+  const leaves = ['Left Door', 'Right Door'].map(name =>
+    world.get(world.scene.data.nodes.find(n => n.name === `School Assets / ${name}`)!.id));
+  const before = leaves.map(leaf => new T.Box3().setFromObject(leaf).getCenter(new T.Vector3()).x);
+  for (let i = 0; i < 80; i++) world.updateSwingDoors(new T.Vector3(31, 4, 3.5), .016, true);
+  for (let i = 0; i < 2; i++)
+    assert.ok(new T.Box3().setFromObject(leaves[i]).getCenter(new T.Vector3()).x > before[i] + .2);
+  world.reset();
 });
 
 import { SchoolRun } from './SchoolRun';

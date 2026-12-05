@@ -62,7 +62,7 @@ export class SchoolItem {
       phone: 'Telefon',
       flashlight: 'Latarka',
       fuelCan: 'Kanister',
-      starter: 'Szarpak',
+      starter: 'Dźwignia agregatu',
       terminal: 'Terminal',
       door: 'Główne drzwi',
       seat: 'Twoje miejsce',
