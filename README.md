@@ -30,8 +30,8 @@ Zaczynasz w zwykłej szkole. Sprawdzasz plan lekcji w telefonie, trafiasz do sal
 Potrzebujesz **Node.js 22.12+**, npm oraz aktualnej przeglądarki Chrome lub Edge.
 
 ```bash
-git clone https://github.com/2DiabloPL/Game-horrorvr.git
-cd Game-horrorvr
+git clone https://github.com/2DiabloPL/Game-horror.git
+cd Game-horror
 npm ci
 npm run dev
 ```
