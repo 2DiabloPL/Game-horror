@@ -1,0 +1,71 @@
+
+> blackout-web@0.4.0 dev
+> vite --host 0.0.0.0 --port 5175 --bypass-lock
+
+PIN do gry dla gości z sieci: 98238408
+
+  VITE v8.4.0  ready in 2319 ms
+
+  ➜  Local:   http://localhost:5175/
+  ➜  Network: http://192.168.4.67:5175/  Wi-Fi
+Wykryto nowy model szkoĹ‚y. EksportujÄ™ go do gryâ€¦
+SCHOOL_EXPORTED 1375 meshes 56751816 bytes 21 packed images
+Wykryto nowy model szkoĹ‚y. EksportujÄ™ go do gryâ€¦
+23:19:53 [vite] (client) hmr update /src/style.css
+23:19:53 [vite] (client) hmr update /src/style.css
+23:19:54 [vite] (client) hmr update /src/style.css
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+23:20:37 [vite] (client) hmr update /src/style.css
+23:21:11 [vite] (client) hmr update /src/style.css
+23:21:11 [vite] (client) page reload src/effects/SchoolRadio.ts
+23:21:12 [vite] (client) hmr update /src/style.css
+23:21:12 [vite] tools/schoolModelPlugin.ts changed, restarting server...
+Wykryto nowy model szkoły. Eksportuję go do gry…
+Wykryto nowy model szkoĹ‚y. EksportujÄ™ go do gryâ€¦
+23:21:21 [vite] (client) hmr update /src/style.css
+23:21:37 [vite] (client) hmr update /src/style.css
+23:21:37 [vite] (client) hmr update /src/style.css
+23:21:38 [vite] (client) hmr update /src/style.css
+23:21:38 [vite] (client) hmr update /src/style.css
+23:21:38 [vite] (client) hmr update /src/style.css
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+PIN do gry dla gości z sieci: 70346154
+23:21:38 [vite] server restarted.
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+Wykryto nowy model szkoły. Eksportuję go do gry…
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+Wykryto nowy model szkoły. Eksportuję go do gry…
+23:23:51 [vite] tools/schoolModelPlugin.ts changed, restarting server...
+Wykryto nowy model szkoły. Eksportuję go do gry…
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+PIN do gry dla gości z sieci: 67174244
+23:24:15 [vite] server restarted.
+Wykryto nowy model szkoły. Eksportuję go do gry…
+SCHOOL_EXPORTED 1375 meshes 56804520 bytes 21 packed images
+23:26:07 [vite] (client) page reload src/player/PlayerMovement.ts
+23:26:07 [vite] (client) hmr update /src/style.css
+23:26:58 [vite] (client) page reload src/player/PlayerMovement.ts
+23:27:21 [vite] (client) page reload src/player/PlayerMovement.ts
+23:27:21 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css
+23:27:56 [vite] (client) hmr update /src/style.css

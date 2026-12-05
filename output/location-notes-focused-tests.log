@@ -1,0 +1,15 @@
+✔ all four approved location comments are recorded in the playable export (3.2167ms)
+✔ the generator is grounded at the marker and enlarged by thirty-five percent (1.7853ms)
+✔ the complete cable panel and its plugs are beside the wire marker (0.9657ms)
+✔ Big Door slides completely before turning and closes in the reverse order (18.7581ms)
+✔ the closed Big Door blocks the player and opens a traversable entrance (1235.991ms)
+✔ the former eastern passage has a solid wall again (1.5117ms)
+✔ the western staircase connects the intended basement entrance to the ground floor (2007.9521ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5763.6785

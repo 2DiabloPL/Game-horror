@@ -1,0 +1,70 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✖ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (22.3577ms)
+✔ fuel hose length is limited and only the generator fuel input accepts it (58.9012ms)
+✔ small plugs reject a wrong color and snap to their matching sockets (12.86ms)
+✔ desktop aim tolerates a small socket miss and cannot select a socket through a wall (69.1489ms)
+✔ releasing a nearby cable docks it and restart restores the plugs (9.6332ms)
+✔ the supply lead is one continuous cable between both A and B ends (19.0498ms)
+✔ location comments survive reopening, editing and deletion without changing coordinates (126.9619ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (12.7795ms)
+✔ generator is completely silent before starting and outside its room (6.4664ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (9.4365ms)
+✔ generator comes from the source school and its old shell stays hidden (8.0961ms)
+✔ removed knocking and engine tracks never reach the audio loader (11.7674ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (8.5463ms)
+✔ new school retains every task reference and all interaction hitboxes (9.9441ms)
+✔ authored right staircase connects the upper floors in both directions (4259.5831ms)
+✔ authored basement staircase allows descending and returning (1668.8516ms)
+✔ task routes through the imported rooms remain traversable (28434.7248ms)
+✔ exported task objects complete fuel, cables, starter, terminal and escape (29.7847ms)
+✔ entrance steps lead into school and the opened exit reaches the ending zone (2456.708ms)
+✔ sprinting at twenty frames per second climbs the authored entrance steps (213.3275ms)
+✔ source glazing preserves alpha and opaque window frames (10.438ms)
+✔ window export preserves multiple material groups and UV coordinates (15.8128ms)
+✔ one source school is published with no legacy building meshes (33.4021ms)
+✔ all four approved location comments are recorded in the playable export (3.7905ms)
+✔ the generator is grounded at the marker and enlarged while retaining the approved location (2.6154ms)
+✔ the complete cable panel and its plugs are beside the wire marker (0.9914ms)
+✔ Big Door slides completely before turning and closes in the reverse order (20.9343ms)
+✔ the closed Big Door blocks the player and opens a traversable entrance (1438.4414ms)
+✔ the former eastern passage has a solid wall again (1.49ms)
+✔ the western staircase connects the intended basement entrance to the ground floor (1990.3652ms)
+✔ drawing after world reset never restores the old floating phone label (55.8686ms)
+✔ facades use the source materials and packed textures (7.0429ms)
+✔ unlit source materials do not emit white light (4.3197ms)
+✔ story requires phone, seat, waking and flashlight in this order (6.3298ms)
+✔ fuel hose connects once during the generator task and is required before starting (0.7085ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (1.6799ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (1.0001ms)
+✔ both authored staircases keep their rendered mesh as their collider (6.6388ms)
+✔ player stays on floor and cannot walk through a wall (96.0135ms)
+✔ starter counts fast extension once and rearms after return (1.6049ms)
+✔ VR floor sampling follows head offset rather than playspace origin (3.4356ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (37.0159ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (27.0674ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (9.7202ms)
+✔ a low ceiling stops the rise and the player returns to the floor (5.5695ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (5.1807ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (6.6782ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 46
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44657.8901
+
+✖ failing tests:
+
+test at src\game\CableMechanics.test.ts:34:1
+✖ the tank stays fixed and the exported hose uses the exact Fuel Output and Fuel Input parts (22.3577ms)
+  TypeError: Cannot read properties of undefined (reading 'item')
+      at PlayerActions.interact (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\interactions\PlayerActions.ts:78:60)
+      at TestContext.<anonymous> (C:\Users\tonip\Documents\ChatGPT\hackathon\Game-horrorvr\src\game\CableMechanics.test.ts:62:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)

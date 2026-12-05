@@ -1,0 +1,6 @@
+Szkoła gotowa.
+{ frames: 652, cameras: 'KAM 015', triangles: 807191 }
+CAMERAS { frames: 17, channel: 1 }
+PHONE { read: true, channel: 1 }
+JUMP [ 38.788519999997334, 2.0401162022956, 1.1999999243042607 ]
+LAND [ 38.788519999997334, 1.3466496422948568, 1.1999999243042607 ]

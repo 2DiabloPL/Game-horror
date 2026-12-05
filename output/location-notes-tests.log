@@ -1,0 +1,53 @@
+
+> blackout-web@0.4.0 test
+> tsx --test src/game/*.test.ts src/player/*.test.ts
+
+✔ location comments survive reopening, editing and deletion without changing coordinates (56.4236ms)
+✔ dialogue takes turns and then plays the latest guidance for the current objective (5.9256ms)
+✔ generator is completely silent before starting and outside its room (5.9483ms)
+✔ layout overrides move nodes, keep the original as baseline and reject bad data (5.7618ms)
+✔ generator comes from the source school and its old shell stays hidden (3.5993ms)
+✔ removed knocking and engine tracks never reach the audio loader (3.4785ms)
+✔ radio advances on arrival and on completed tasks without repeating earlier directions (3.8653ms)
+✔ new school retains every task reference and all interaction hitboxes (6.3712ms)
+✔ authored right staircase connects the upper floors in both directions (4883.3695ms)
+✔ authored basement staircase allows descending and returning (2339.7034ms)
+✔ task routes through the imported rooms remain traversable (27020.5704ms)
+✔ exported task objects complete fuel, cables, starter, terminal and escape (31.3227ms)
+✔ entrance steps lead into school and the opened exit reaches the ending zone (1641.9579ms)
+✔ sprinting at twenty frames per second climbs the authored entrance steps (140.9205ms)
+✔ source glazing preserves alpha and opaque window frames (2.5938ms)
+✔ window export preserves multiple material groups and UV coordinates (1.2758ms)
+✔ one source school is published with no legacy building meshes (24.0156ms)
+✔ all four approved location comments are recorded in the playable export (5.0804ms)
+✔ the generator is grounded at the marker and enlarged by thirty-five percent (7.4644ms)
+✔ the complete cable panel and its plugs are beside the wire marker (1.2653ms)
+✔ Big Door slides completely before turning and closes in the reverse order (36.9519ms)
+✔ the closed Big Door blocks the player and opens a traversable entrance (1537.1175ms)
+✔ the former eastern passage has a solid wall again (2.8004ms)
+✔ the western staircase connects the intended basement entrance to the ground floor (2305.3347ms)
+✔ drawing after world reset never restores the old floating phone label (71.9426ms)
+✔ facades use the source materials and packed textures (17.5003ms)
+✔ unlit source materials do not emit white light (9.8995ms)
+✔ story requires phone, seat, waking and flashlight in this order (4.2587ms)
+✔ fuel respects cap, distance, tilt and frame-independent duration (1.2524ms)
+✔ generator requires four unique matching wires, both feeds and two valid pulls (1.0427ms)
+✔ terminal requires three consecutive hits, then opening the door before leaving (0.9129ms)
+✔ both authored staircases keep their rendered mesh as their collider (3.1144ms)
+✔ player stays on floor and cannot walk through a wall (89.337ms)
+✔ starter counts fast extension once and rearms after return (1.6084ms)
+✔ VR floor sampling follows head offset rather than playspace origin (4.7281ms)
+✔ VR mode and VR restart keep spawn heading and avoid an extra eye-height offset (23.0272ms)
+✔ a ledge above the step limit blocks movement instead of snapping onto a shelf plinth (14.528ms)
+✔ a jump can land on a raised platform and cannot be repeated in the air (7.6754ms)
+✔ a low ceiling stops the rise and the player returns to the floor (2.5955ms)
+✔ desktop sprint travels exactly three times walking distance and releases to walking (4.1381ms)
+✔ standing perspective stays at 1.5 metres after standing and restarting (3.3775ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42065.1277

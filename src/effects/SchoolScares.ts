@@ -5,6 +5,7 @@ import type { SchoolGame } from '../game/SchoolGame';
 export class SchoolScares {
   private ghostShown = false;
   private ghostOutageAt = -1;
+  private monsterSpawned = false;
   private stairsScaredAt = -1;
   private heartbeatAt = 0;
   private poking = [false, false];
@@ -70,6 +71,15 @@ export class SchoolScares {
     }
     if (this.ghostOutageAt >= 0 && this.game.elapsed - this.ghostOutageAt > 0.15)
       ghost.visible = false;
+    if (
+      this.ghostOutageAt >= 0 &&
+      !this.monsterSpawned &&
+      this.game.elapsed - this.ghostOutageAt > 1.2
+    ) {
+      // Zjawa gaśnie razem ze światłem, a w jej miejscu zostaje prawdziwy potwór.
+      this.monsterSpawned = true;
+      this.game.monster.spawn(ghost.getWorldPosition(new THREE.Vector3()));
+    }
     while (this.ghostSteps.length && this.ghostSteps[0] <= this.game.elapsed) {
       this.ghostSteps.shift();
       const distance = 2 + this.ghostSteps.length * 1.5;
@@ -160,6 +170,7 @@ export class SchoolScares {
   reset(): void {
     this.ghostShown = false;
     this.ghostOutageAt = -1;
+    this.monsterSpawned = false;
     this.stairsScaredAt = -1;
     this.heartbeatAt = 0;
     this.poking = [false, false];
