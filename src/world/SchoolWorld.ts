@@ -41,16 +41,6 @@ export class SchoolWorld {
     flashlightNode.rotation.set(Math.PI / 2, 0, 0);
     this.items = scene.data.items.map((data) => new SchoolItem(this.get(data.id), data));
     this.solids = scene.colliders;
-    // Keep both rows of wire connectors on the face of the fuse box.
-    for (let index = 0; index < 4; index++) {
-      const plug = this.item('wire', index);
-      const socket = this.item('wire', index, true);
-      plug.object.position.z = socket.object.position.z;
-      plug.homePosition.copy(plug.object.getWorldPosition(new THREE.Vector3()));
-      plug.anchor.z = socket.object.position.z;
-      const label = scene.objects.get('school:Przew\u00f3d ' + ['L1', 'N', 'PE', 'L2'][index]);
-      if (label) label.position.z = socket.object.position.z;
-    }
     const terminal = this.item('terminal').object;
     terminal.position.set(32.05, 4.73, 12.76);
     terminal.rotation.set(0, 0, 0);

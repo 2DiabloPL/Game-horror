@@ -159,6 +159,19 @@ for o in sorted(selected,key=lambda o:o.name):
 # Preserve the original wall visually while allowing passage across its low sill.
 parts['Big Door Wall'].pop('meshCollider',None)
 parts['Big Door passage collision']['render']=False
+# The entrance fence has gaps between its bars. Block the bars as a whole, leaving
+# only the authored double-door opening traversable.
+fence=parts['Fence']
+fence_points=[world(fence)@(basis@Vector(c)) for c in bpy.data.objects['Fence'].bound_box]
+door_points=[world(parts[name])@(basis@Vector(c)) for name in ('Left Door','Right Door') for c in bpy.data.objects[name].bound_box]
+fence_min_z=min(p.z for p in fence_points);fence_max_z=max(p.z for p in fence_points)
+door_min_z=min(p.z for p in door_points);door_max_z=max(p.z for p in door_points)
+fence_x=sum(p.x for p in fence_points)/len(fence_points)
+fence_min_y=min(p.y for p in fence_points);fence_max_y=max(p.y for p in fence_points)
+for side,low,high in [('left',fence_min_z,door_min_z),('right',door_max_z,fence_max_z)]:
+ if high-low<=0:raise ValueError('Entrance fence collision has no space beside the doors')
+ new('Entrance fence collision '+side,[fence_x,(fence_min_y+fence_max_y)/2,(low+high)/2],render=False,
+     colliders=[dict(center=[0,0,0],size=[.18,fence_max_y-fence_min_y,high-low],enabled=True,trigger=False)])
 # Interactive doors use the authored origins as their hinges.
 exit=ref('ExitHinge');exit.update(position=[31.04166,4.606414,3.499853],rotation=[0,0,0,1],scale=[1,1,1],active=True);exit.pop('colliders',None)
 door_positions=set()
@@ -305,13 +318,14 @@ def rebuild_connector(n,position,material,socket=False):
  if socket:child_shape(n['name']+' socket ring',n['id'],'torus',[.145,.145,.145],silver,(0,.075,0))
  else:child_shape(n['name']+' pin',n['id'],'cylinder',[.07,.04,.07],silver,(0,.11,0))
 
+socket_slots=[2,0,3,1]
 for index in range(4):
- z=wire_mark.z+(.72-index*.48)
+ z=wire_mark.z+(.72-socket_slots[index]*.48)
  for is_socket in (False,True):
   item=next(i for i in data['items'] if i['Kind']==5 and i['Index']==index and bool(i['Socket'])==is_socket)
-  loose_z=wire_mark.z+2.25-index*.4
+  loose_z=wire_mark.z+(.72-index*.48)
   n=lookup[item['id']];rebuild_connector(n,(wire_mark.x+.13,1.05,z) if is_socket else (wire_mark.x+.13,1.45,loose_z),wire_colors[index],is_socket)
-  anchor=Vector((wire_mark.x+.31,2.1,z));item['Anchor']=dict(x=anchor.x,y=anchor.y,z=-anchor.z)
+  anchor=Vector((wire_mark.x+.31,2.1,loose_z));item['Anchor']=dict(x=anchor.x,y=anchor.y,z=-anchor.z)
   if index==2:child_shape('PE green band '+str(is_socket),n['id'],'cylinder',[.154,.017,.154],green)
   label=new(('Gniazdo ' if is_socket else 'Przewód ')+['L1','N','PE','L2'][index],(wire_mark.x+.08,.83 if is_socket else 1.68,z if is_socket else loose_z),text=dict(text=['L1','N','PE','L2'][index],size=.013,fontSize=64,color=dict(r=.93,g=.96,b=.9),anchor=4));label['rotation']=[0,-math.sqrt(.5),0,math.sqrt(.5)]
 # Old labels and indicator blocks are replaced by the larger socket rings.

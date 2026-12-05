@@ -15,6 +15,7 @@ export class SchoolRadio {
   private scenes = new Set<DialogueScene>();
   private asideAfter = 0;
   private guidance = new RadioGuidance();
+  private runBlend = 0;
   cue: RadioCue | null = null;
   taken = false;
 
@@ -99,6 +100,8 @@ export class SchoolRadio {
     elapsed: number,
     moving: boolean,
     phoneShown: boolean,
+    sprinting = false,
+    dt = 0,
   ): void {
     this.item.object.visible =
       !['morning', 'blackout'].includes(run.phase) && !(this.taken && phoneShown);
@@ -112,6 +115,25 @@ export class SchoolRadio {
         radio.position.set(0, 0.09, -0.06);
         radio.rotation.set(-0.65, 0, 0);
       }
+    }
+    this.runBlend = THREE.MathUtils.damp(
+      this.runBlend,
+      this.taken && moving && sprinting && mount instanceof THREE.Camera ? 1 : 0,
+      9,
+      dt,
+    );
+    if (this.taken && mount instanceof THREE.Camera) {
+      const step = elapsed * 16;
+      radio.position.set(
+        -0.38 + Math.sin(step * 0.5) * 0.04 * this.runBlend,
+        -0.3 + Math.sin(step) * 0.035 * this.runBlend,
+        -0.59,
+      );
+      radio.rotation.set(
+        -0.15 + Math.sin(step) * 0.045 * this.runBlend,
+        0.24,
+        -0.1 + Math.sin(step * 0.5) * 0.055 * this.runBlend,
+      );
     }
     this.indicator.color.set(this.audio.radioSpeaking ? '#d5eca3' : '#87aa55');
     const at = this.location.copy(head);
@@ -160,6 +182,7 @@ export class SchoolRadio {
     this.guidance = new RadioGuidance();
     this.scenes.clear();
     this.asideAfter = 0;
+    this.runBlend = 0;
     this.playback = new DialoguePlayback(this.audio);
   }
 }
